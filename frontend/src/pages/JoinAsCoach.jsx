@@ -4,8 +4,9 @@ import { ArrowLeft, Camera, CheckCircle2, ShieldCheck } from "lucide-react";
 import { Chip } from "../components/ChipRow.jsx";
 import { SPECIALTIES, LANGUAGES } from "../lib/filters.js";
 import { addApplication } from "../data/applications.js";
+import { CREDENTIAL_TYPES } from "../services/credentialsService.js";
 
-const CREDENTIALS = ["CFP", "CFA", "AFC", "CRPC", "CDFA", "EA", "Other"];
+const CREDENTIALS = CREDENTIAL_TYPES.map((t) => (t.code === "OTHER" ? "Other" : t.code));
 const SESSION_TYPES = [
   { value: "remote", label: "Remote" },
   { value: "in-person", label: "In-person" },
@@ -289,7 +290,12 @@ export default function JoinAsCoach() {
               </select>
             </Field>
 
-            <Field name="credentialNumber" label="Certificate or license number" error={errors.credentialNumber}>
+            <Field
+              name="credentialNumber"
+              label="Certificate or license number"
+              error={errors.credentialNumber}
+              help="An admin checks this with the issuer. It is never shown publicly."
+            >
               <input
                 id="credentialNumber"
                 type="text"

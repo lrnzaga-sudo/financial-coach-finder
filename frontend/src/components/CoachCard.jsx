@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { Heart, MapPin, Star, Clock, ArrowRight, DollarSign } from "lucide-react";
+import { VerifiedCredentials } from "./CredentialBadge.jsx";
 
 /**
  * Coach card styled after a job listing card.
@@ -82,6 +83,7 @@ export default function CoachCard({ coach, variant = "default", saved = false, o
       {/* Title: credential line */}
       <p className="mt-3 line-clamp-2 text-lg font-semibold leading-snug">
         {coach.credentials}
+        <VerifiedCredentials coachId={coach.id} compact className="mt-2" />
       </p>
 
       {/* Pills: rating, session type, specialty */}

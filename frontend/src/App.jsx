@@ -14,6 +14,8 @@ import Auth from "./pages/Auth.jsx";
 import Inquiries from "./pages/Inquiries.jsx";
 import InquiryDetail from "./pages/InquiryDetail.jsx";
 import RequireAuth from "./components/RequireAuth.jsx";
+import CoachDashboard from "./pages/CoachDashboard.jsx";
+import AdminCredentials from "./pages/AdminCredentials.jsx";
 
 export default function App() {
   return (
@@ -35,6 +37,8 @@ export default function App() {
         <Route path="/signup" element={<Auth mode="signup" />} />
         <Route path="/inquiries" element={<RequireAuth><Inquiries /></RequireAuth>} />
         <Route path="/inquiries/:id" element={<RequireAuth><InquiryDetail /></RequireAuth>} />
+        <Route path="/coach" element={<CoachDashboard />} />
+        <Route path="/admin/credentials" element={<AdminCredentials />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </div>

@@ -6,6 +6,7 @@ import {
   subscribe,
   setApplicationStatus,
 } from "../data/applications.js";
+import ApplicationCredentialCheck from "../components/ApplicationCredentialCheck.jsx";
 
 const STATUSES = ["pending", "approved", "rejected"];
 
@@ -60,6 +61,8 @@ function ApplicationCard({ app }) {
           <dd className="text-slate-900">{formatDate(app.submittedAt)}</dd>
         </div>
       </dl>
+
+      <ApplicationCredentialCheck app={app} />
 
       <div>
         <p className="mb-2 text-xs text-slate-500">Specialties</p>
@@ -126,37 +129,13 @@ export default function AdminApplications() {
 
   return (
     <div className="min-h-dvh bg-lavender pb-10">
-      <header className="sticky top-0 z-20 space-y-3 bg-lavender/95 px-5 pt-[calc(env(safe-area-inset-top)+12px)] pb-3 backdrop-blur">
-        <div className="flex items-center gap-3">
-          <Link
-            to="/"
-            aria-label="Back to site"
-            className="flex h-11 w-11 items-center justify-center rounded-full bg-white shadow-sm active:scale-95"
-          >
-            <ArrowLeft size={20} aria-hidden="true" />
-          </Link>
-          <h1 className="text-lg font-semibold">Coach applications</h1>
-        </div>
-
-        <div role="group" aria-label="Filter by status" className="grid grid-cols-3 gap-2">
-          {STATUSES.map((s) => {
-            const count = applications.filter((a) => a.status === s).length;
-            return (
-              <button
-                key={s}
-                type="button"
-                aria-pressed={tab === s}
-                onClick={() => setTab(s)}
-                className={`min-h-[44px] rounded-full text-sm font-medium capitalize transition active:scale-95 ${
-                  tab === s ? "bg-brand text-white" : "bg-white text-slate-700"
-                }`}
-              >
-                {s} ({count})
-              </button>
-            );
-          })}
-        </div>
-      </header>
+      <h1 className="flex-1 text-lg font-semibold">Coach applications</h1>
+      <Link
+        to="/admin/credentials"
+        className="flex min-h-[44px] items-center text-sm font-semibold text-brand"
+      >
+        Credentials
+      </Link>
 
       <main className="space-y-4 px-5 pt-3">
         <p className="rounded-xl bg-amber-50 px-4 py-3 text-xs text-amber-800">

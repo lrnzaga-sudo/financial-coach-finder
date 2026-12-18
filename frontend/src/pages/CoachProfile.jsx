@@ -26,6 +26,11 @@ import { createInquiry } from "../services/inquiriesService.js";
 import { signupPath } from "../lib/nav.js";
 import { formatDate } from "../lib/format.js";
 
+import ReviewsSection from "../components/ReviewsSection.jsx";
+import { useCoachReviews } from "../hooks/useCoachReviews.js";
+
+import { VerifiedCredentials } from "../components/CredentialBadge.jsx";
+
 const MESSAGE_MAX = 500;
 const MESSAGE_MIN = 20;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -285,6 +290,8 @@ export default function CoachProfile() {
     });
   };
 
+  const { count: reviewCount } = useCoachReviews(coach?.id);
+
   if (!coach) {
     return (
       <main className="flex min-h-dvh flex-col items-center justify-center px-6 text-center">
@@ -380,7 +387,7 @@ export default function CoachProfile() {
         <div className="mt-5 grid grid-cols-4 gap-2">
           <InfoTile icon={Monitor} label="Sessions" value={sessionValue} />
           <InfoTile icon={Languages} label="Languages" value={`${coach.languages.length}`} />
-          <InfoTile icon={Star} label="Reviews" value={`${coach.reviewCount}`} />
+          <InfoTile icon={Star} label="Reviews" value={`${reviewCount}`} />
           <InfoTile icon={Building2} label="Specialties" value={`${coach.specialties.length}`} />
         </div>
 
@@ -397,6 +404,8 @@ export default function CoachProfile() {
             </span>
             <p className="text-sm text-slate-700">{credentialName || coach.credentials}</p>
           </div>
+
+          <VerifiedCredentials coachId={coach.id} showEmptyNote className="mt-3" />
         </section>
 
         <section aria-labelledby="specialties-title" className="mt-6">
@@ -421,15 +430,7 @@ export default function CoachProfile() {
           </ul>
         </section>
 
-        <section aria-labelledby="rating-title" className="mt-6 flex items-center gap-4 rounded-2xl bg-lavender p-4">
-          <RatingRing rating={coach.rating} />
-          <div className="min-w-0">
-            <h2 id="rating-title" className="font-semibold text-slate-900">Client rating</h2>
-            <p className="mt-0.5 text-sm text-slate-500">
-              Based on {coach.reviewCount} reviews from past clients.
-            </p>
-          </div>
-        </section>
+        <ReviewsSection coachId={coach.id} />
 
         <section aria-labelledby="rates-title" className="mt-6">
           <h2 id="rates-title" className="font-semibold text-slate-900">Rates</h2>
