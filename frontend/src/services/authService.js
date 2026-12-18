@@ -1,0 +1,151 @@
+/* MOCK authentication, for development only.
+   Accounts live in this browser's localStorage and the password hash is not
+   a security measure. Replace signUp / logIn / logOut / updateProfile /
+   deleteAccount with real API calls (and httpOnly session cookies) when the
+   backend exists. Components only depend on the hook in hooks/useAuth.js. */
+
+import { read, write, onExternalChange } from "../lib/storage.js";
+import { validateName, validateEmail, validatePassword } from "../lib/validation.js";
+import { getSessionUserId, setSessionUserId, subscribe as subscribeSession } from "./session.js";
+import { mergeGuestFavoritesInto, deleteUserFavorites } from "./favoritesService.js";
+import { claimGuestInquiries, deleteUserInquiries } from "./inquiriesService.js";
+
+let users = read("users", []);
+
+// A session that points at a missing user (e.g. cleared storage) is dropped.
+if (getSessionUserId() && !users.some((u) => u.id === getSessionUserId())) {
+  setSessionUserId(null);
+}
+
+const listeners = new Set();
+const publicUser = ({ id, name, email, createdAt }) => ({ id, name, email, createdAt });
+
+function build() {
+  const user = users.find((u) => u.id === getSessionUserId());
+  return { user: user ? publicUser(user) : null };
+}
+
+let snapshot = build();
+
+function refresh() {
+  snapshot = build();
+  listeners.forEach((fn) => fn());
+}
+
+function saveUsers(next) {
+  users = next;
+  write("users", users);
+  refresh();
+}
+
+subscribeSession(refresh);
+onExternalChange((key) => {
+  if (key === "users") {
+    users = read("users", []);
+    refresh();
+  }
+});
+
+export const getSnapshot = () => snapshot;
+
+export const subscribe = (listener) => {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+};
+
+const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const randomId = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+const fail = (message, field) => Object.assign(new Error(message), { field });
+
+async function hashPassword(password, salt) {
+  const input = `${salt}:${password}`;
+  if (globalThis.crypto?.subtle) {
+    const buf = await globalThis.crypto.subtle.digest("SHA-256", new TextEncoder().encode(input));
+    return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
+  }
+  // Insecure contexts (plain http on a phone) have no SubtleCrypto.
+  let h = 5381;
+  for (const ch of input) h = ((h << 5) + h + ch.charCodeAt(0)) | 0;
+  return `weak-${h}`;
+}
+
+/** Merge what the visitor did as a guest, then switch the session over. */
+function startSession(user) {
+  mergeGuestFavoritesInto(user.id);
+  claimGuestInquiries(user.id, user.email);
+  setSessionUserId(user.id);
+}
+
+export async function signUp({ name, email, password }) {
+  const nameError = validateName(name);
+  if (nameError) throw fail(nameError, "name");
+  const emailError = validateEmail(email);
+  if (emailError) throw fail(emailError, "email");
+  const passwordError = validatePassword(password);
+  if (passwordError) throw fail(passwordError, "password");
+
+  await delay(400);
+  const normalized = email.trim().toLowerCase();
+  if (users.some((u) => u.email === normalized)) {
+    throw fail("An account with this email already exists. Try logging in.", "email");
+  }
+
+  const salt = randomId();
+  const user = {
+    id: `user-${randomId()}`,
+    name: name.trim(),
+    email: normalized,
+    salt,
+    passwordHash: await hashPassword(password, salt),
+    createdAt: new Date().toISOString(),
+  };
+  saveUsers([...users, user]);
+  startSession(user);
+  return publicUser(user);
+}
+
+export async function logIn({ email, password }) {
+  if (!email.trim() || !password) throw new Error("Enter your email and password.");
+
+  await delay(400);
+  const normalized = email.trim().toLowerCase();
+  const user = users.find((u) => u.email === normalized);
+  const hash = user ? await hashPassword(password, user.salt) : null;
+  // Same message for both failures, so the form never reveals which emails exist.
+  if (!user || hash !== user.passwordHash) throw new Error("Incorrect email or password.");
+
+  startSession(user);
+  return publicUser(user);
+}
+
+export function logOut() {
+  setSessionUserId(null);
+}
+
+export async function updateProfile({ name, email }) {
+  const id = getSessionUserId();
+  if (!id) throw new Error("You need to be signed in.");
+  const nameError = validateName(name);
+  if (nameError) throw fail(nameError, "name");
+  const emailError = validateEmail(email);
+  if (emailError) throw fail(emailError, "email");
+
+  await delay(300);
+  const normalized = email.trim().toLowerCase();
+  if (users.some((u) => u.id !== id && u.email === normalized)) {
+    throw fail("Another account already uses this email.", "email");
+  }
+  saveUsers(users.map((u) => (u.id === id ? { ...u, name: name.trim(), email: normalized } : u)));
+  return publicUser(users.find((u) => u.id === id));
+}
+
+/** Removes the account together with its saved coaches and inquiry history. */
+export async function deleteAccount() {
+  const id = getSessionUserId();
+  if (!id) return;
+  await delay(300);
+  deleteUserFavorites(id);
+  deleteUserInquiries(id);
+  saveUsers(users.filter((u) => u.id !== id));
+  setSessionUserId(null);
+}

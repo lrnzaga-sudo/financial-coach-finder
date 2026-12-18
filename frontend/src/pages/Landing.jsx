@@ -6,6 +6,9 @@ import ChipRow, { Chip } from "../components/ChipRow.jsx";
 import CoachCard from "../components/CoachCard.jsx";
 import BottomTabBar from "../components/BottomTabBar.jsx";
 import { COACHES } from "../data/coaches.js";
+import { useFavorites } from "../hooks/useFavorites.js";
+import CoachBanner from "../components/CoachBanner.jsx";
+import SiteFooter from "../components/SiteFooter.jsx";
 
 const QUICK_CHIPS = [
   { label: "Debt", params: "spec=Debt" },
@@ -31,16 +34,8 @@ const STEPS = [
 export default function Landing() {
   const navigate = useNavigate();
   const [query, setQuery] = useState("");
-  const [saved, setSaved] = useState(() => new Set());
+  const { isSaved, toggle: toggleSave } = useFavorites();
   const featured = COACHES.slice(0, 3);
-
-  const toggleSave = (id) =>
-    setSaved((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
 
   const submitSearch = (value) => {
     navigate(value ? `/coaches?q=${encodeURIComponent(value)}` : "/coaches");
@@ -52,13 +47,21 @@ export default function Landing() {
         <Link to="/" className="text-xl font-bold text-brand">
           CoachFinder
         </Link>
-        <button
-          type="button"
-          aria-label="Open menu"
-          className="flex h-11 w-11 items-center justify-center rounded-full bg-white shadow-sm active:scale-95"
-        >
-          <Menu size={20} aria-hidden="true" />
-        </button>
+                <div className="flex items-center gap-2">
+          <Link
+            to="/join"
+            className="inline-flex h-11 items-center rounded-full border border-brand-deep/30 px-4 text-sm font-semibold text-brand-deep active:scale-95"
+          >
+            For Coaches
+          </Link>
+          <button
+            type="button"
+            aria-label="Open menu"
+            className="flex h-11 w-11 items-center justify-center rounded-full bg-white shadow-sm active:scale-95"
+          >
+            <Menu size={20} aria-hidden="true" />
+          </button>
+        </div>
       </header>
 
       <main>
@@ -127,7 +130,7 @@ export default function Landing() {
                 key={coach.id}
                 coach={coach}
                 variant={index === 0 ? "featured" : "default"}
-                saved={saved.has(coach.id)}
+                saved={isSaved(coach.id)}
                 onToggleSave={toggleSave}
               />
             ))}
@@ -154,6 +157,11 @@ export default function Landing() {
           </ol>
         </section>
 
+        {/* Coach recruitment banner */}
+        <div className="mt-10 px-5">
+          <CoachBanner />
+        </div>
+
         {/* Closing CTA */}
         <section aria-labelledby="cta-title" className="mt-10 px-5">
           <div className="rounded-3xl bg-brand-deep p-6 text-white shadow-lg shadow-brand-deep/30">
@@ -171,6 +179,7 @@ export default function Landing() {
         </section>
       </main>
 
+      <SiteFooter />
       <BottomTabBar />
     </div>
   );
