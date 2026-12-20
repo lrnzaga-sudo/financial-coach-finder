@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
-import { ArrowLeft, Bell, ChevronDown, SlidersHorizontal } from "lucide-react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { ArrowLeft, ChevronDown, SlidersHorizontal } from "lucide-react";
 import { COACHES } from "../data/coaches.js";
+import { useFavorites } from "../hooks/useFavorites.js";
 import SearchBar from "../components/SearchBar.jsx";
 import ChipRow, { Chip } from "../components/ChipRow.jsx";
 import CoachCard from "../components/CoachCard.jsx";
@@ -9,6 +10,9 @@ import SkeletonCard from "../components/SkeletonCard.jsx";
 import EmptyState from "../components/EmptyState.jsx";
 import FilterSheet from "../components/FilterSheet.jsx";
 import BottomTabBar from "../components/BottomTabBar.jsx";
+import CoachBanner from "../components/CoachBanner.jsx";
+import SiteFooter from "../components/SiteFooter.jsx";
+import { useCoaches } from "../hooks/useCoaches.js";
 import {
   PRICE_MAX,
   parseFilters,
@@ -37,6 +41,7 @@ const toggleIn = (list, value) =>
 export default function Directory() {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
+  const { coaches } = useCoaches();
 
   // URL is the source of truth for filters, so results are shareable.
   const filters = useMemo(() => parseFilters(params), [params]);
@@ -46,7 +51,7 @@ export default function Directory() {
   const [sort, setSort] = useState("rating");
   const [sheetOpen, setSheetOpen] = useState(false);
   const [loading, setLoading] = useState(true);
-  const [saved, setSaved] = useState(() => new Set());
+  const { isSaved, toggle: toggleSave } = useFavorites();
 
   // Live search, debounced 250ms before it writes to the URL.
   useEffect(() => {
@@ -64,20 +69,12 @@ export default function Directory() {
   }, []);
 
   const results = useMemo(
-    () => sortCoaches(filterCoaches(COACHES, filters), sort),
-    [filters, sort]
+    () => sortCoaches(filterCoaches(coaches, filters), sort),
+    [coaches, filters, sort]
   );
 
   const activeCount = countActiveFilters(filters);
   const isUnder100 = filters.max <= 100;
-
-  const toggleSave = (id) =>
-    setSaved((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
 
   const clearAll = () => {
     setSearchText("");
@@ -101,13 +98,12 @@ export default function Directory() {
           <ArrowLeft size={20} aria-hidden="true" />
         </button>
         <h1 className="text-lg font-semibold">Find your coach</h1>
-        <button
-          type="button"
-          aria-label="Notifications"
-          className="flex h-11 w-11 items-center justify-center rounded-full bg-white shadow-sm active:scale-95"
+        <Link
+          to="/join"
+          className="inline-flex h-11 items-center rounded-full border border-brand-deep/30 px-4 text-sm font-semibold text-brand-deep active:scale-95"
         >
-          <Bell size={20} aria-hidden="true" />
-        </button>
+          For Coaches
+        </Link>
       </header>
 
       {/* Sticky search + chips */}
@@ -192,21 +188,30 @@ export default function Directory() {
             <CoachCard
               key={coach.id}
               coach={coach}
-              saved={saved.has(coach.id)}
+              saved={isSaved(coach.id)}
               onToggleSave={toggleSave}
             />
           ))
         )}
       </section>
 
+      {/* Note for coaches browsing the directory */}
+      {!loading && (
+        <div className="px-5 pt-6">
+          <CoachBanner variant="note" />
+        </div>
+      )}
+
       <FilterSheet
         open={sheetOpen}
         onClose={() => setSheetOpen(false)}
         filters={filters}
         onApply={(next) => setParams(toParams(next), { replace: true })}
-        coaches={COACHES}
+        coaches={coaches}
       />
 
+      <SiteFooter />
+      
       <BottomTabBar />
     </div>
   );
