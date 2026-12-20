@@ -8,7 +8,9 @@ const newest = (a, b) => new Date(b.submittedAt) - new Date(a.submittedAt);
 export function useCoachCredentials(coachId) {
   const state = useStore();
   return useMemo(() => {
-    const items = state.items.filter((c) => String(c.coachId) === String(coachId)).sort(newest);
+        const items = state.items
+      .filter((c) => String(c.coachId) === String(coachId) || c.applicationId === String(coachId))
+      .sort(newest);
     return {
       items,
       verified: items.filter((c) => c.status === "verified"),

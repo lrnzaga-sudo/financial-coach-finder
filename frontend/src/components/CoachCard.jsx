@@ -14,8 +14,13 @@ export default function CoachCard({ coach, variant = "default", saved = false, o
   const sessionLabel = coach.sessionTypes.includes("remote") ? "Remote" : "In-person";
 
   // Placeholder avatars for the stack. Replace with real reviewer photos later.
+  const hasReviews = coach.reviewCount > 0;
+  const seed =
+    typeof coach.id === "number"
+      ? coach.id
+      : [...String(coach.id)].reduce((n, ch) => n + ch.charCodeAt(0), 0);
   const stack = [1, 2, 3].map(
-    (offset) => `https://i.pravatar.cc/64?img=${((coach.id * 3 + offset) % 70) + 1}`
+    (offset) => `https://i.pravatar.cc/64?img=${((seed * 3 + offset) % 70) + 1}`
   );
 
   const surface = featured
@@ -55,7 +60,15 @@ export default function CoachCard({ coach, variant = "default", saved = false, o
             <span>{location}</span>
             <span aria-hidden="true">·</span>
             <Clock size={12} aria-hidden="true" />
-            <span>Replies in {coach.replyTime}</span>
+            <span>Replies in 
+              {coach.replyTime && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <Clock size={12} aria-hidden="true" />
+                  <span>Replies in {coach.replyTime}</span>
+                </>
+              )}
+            </span>
           </p>
         </div>
 
@@ -90,7 +103,7 @@ export default function CoachCard({ coach, variant = "default", saved = false, o
       <ul className="mt-3 flex flex-wrap gap-2">
         <li className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-medium ${pill}`}>
           <Star size={12} aria-hidden="true" className="fill-amber-400 text-amber-400" />
-          {coach.rating.toFixed(1)}
+            {hasReviews ? coach.rating.toFixed(1) : "New"}
         </li>
         <li className={`rounded-full px-3 py-1 text-xs font-medium ${pill}`}>{sessionLabel}</li>
         <li className={`rounded-full px-3 py-1 text-xs font-medium ${pill}`}>
@@ -112,19 +125,25 @@ export default function CoachCard({ coach, variant = "default", saved = false, o
       {/* Footer: reviewer stack and action button */}
       <div className={`mt-4 flex items-center justify-between gap-3 border-t pt-3 ${divider}`}>
         <div className="flex items-center gap-2">
-          <div className="flex -space-x-2">
-            {stack.map((src) => (
-              <img
-                key={src}
-                src={src}
-                alt=""
-                aria-hidden="true"
-                loading="lazy"
-                className={`h-7 w-7 rounded-full border-2 object-cover ${avatarRing}`}
-              />
-            ))}
-          </div>
-          <span className={`text-xs font-medium ${muted}`}>{coach.reviewCount}+ reviews</span>
+          {hasReviews ? (
+            <>
+              <div className="flex -space-x-2">
+                {stack.map((src) => (
+                  <img
+                    key={src}
+                    src={src}
+                    alt=""
+                    aria-hidden="true"
+                    loading="lazy"
+                    className={`h-7 w-7 rounded-full border-2 object-cover ${avatarRing}`}
+                  />
+                ))}
+              </div>
+              <span className={`text-xs font-medium ${muted}`}>{coach.reviewCount}+ reviews</span>
+            </>
+          ) : (
+            <span className={`text-xs font-medium ${muted}`}>New on CoachFinder</span>
+          )}
         </div>
 
         {/* Visual button only. pointer-events-none lets taps reach the stretched link. */}

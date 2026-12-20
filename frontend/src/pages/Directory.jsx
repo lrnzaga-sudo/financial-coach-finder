@@ -12,6 +12,7 @@ import FilterSheet from "../components/FilterSheet.jsx";
 import BottomTabBar from "../components/BottomTabBar.jsx";
 import CoachBanner from "../components/CoachBanner.jsx";
 import SiteFooter from "../components/SiteFooter.jsx";
+import { useCoaches } from "../hooks/useCoaches.js";
 import {
   PRICE_MAX,
   parseFilters,
@@ -40,6 +41,7 @@ const toggleIn = (list, value) =>
 export default function Directory() {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
+  const { coaches } = useCoaches();
 
   // URL is the source of truth for filters, so results are shareable.
   const filters = useMemo(() => parseFilters(params), [params]);
@@ -67,8 +69,8 @@ export default function Directory() {
   }, []);
 
   const results = useMemo(
-    () => sortCoaches(filterCoaches(COACHES, filters), sort),
-    [filters, sort]
+    () => sortCoaches(filterCoaches(coaches, filters), sort),
+    [coaches, filters, sort]
   );
 
   const activeCount = countActiveFilters(filters);
@@ -205,7 +207,7 @@ export default function Directory() {
         onClose={() => setSheetOpen(false)}
         filters={filters}
         onApply={(next) => setParams(toParams(next), { replace: true })}
-        coaches={COACHES}
+        coaches={coaches}
       />
 
       <SiteFooter />

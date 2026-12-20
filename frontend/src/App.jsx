@@ -16,16 +16,22 @@ import InquiryDetail from "./pages/InquiryDetail.jsx";
 import RequireAuth from "./components/RequireAuth.jsx";
 import CoachDashboard from "./pages/CoachDashboard.jsx";
 import AdminCredentials from "./pages/AdminCredentials.jsx";
+import RequireAdmin from "./components/RequireAdmin.jsx";
+import AdminHome from "./pages/AdminHome.jsx";
+import AdminActivity from "./pages/AdminActivity.jsx";
+import Bookings from "./pages/Bookings.jsx";
+import ReminderCenter from "./components/booking/ReminderCenter.jsx";
+import AdminOutbox from "./pages/AdminOutbox.jsx";
 
 export default function App() {
   return (
     <div className="mx-auto min-h-dvh max-w-[430px] bg-lavender shadow-xl">
+      <ReminderCenter />
       <Routes>
         <Route path="/" element={<Landing />} />
         <Route path="/coaches" element={<Directory />} />
         <Route path="/coaches/:id" element={<CoachProfile />} />
         <Route path="/join" element={<JoinAsCoach />} />
-        <Route path="/admin" element={<AdminApplications />} />
         <Route path="/about" element={<About />} />
         <Route path="/faq" element={<Faq />} />
         <Route path="/blog" element={<Blog />} />
@@ -38,7 +44,12 @@ export default function App() {
         <Route path="/inquiries" element={<RequireAuth><Inquiries /></RequireAuth>} />
         <Route path="/inquiries/:id" element={<RequireAuth><InquiryDetail /></RequireAuth>} />
         <Route path="/coach" element={<CoachDashboard />} />
-        <Route path="/admin/credentials" element={<AdminCredentials />} />
+        <Route path="/admin" element={<RequireAdmin><AdminHome /></RequireAdmin>} />
+        <Route path="/admin/applications" element={<RequireAdmin><AdminApplications /></RequireAdmin>} />
+        <Route path="/admin/credentials" element={<RequireAdmin><AdminCredentials /></RequireAdmin>} />
+        <Route path="/admin/activity" element={<RequireAdmin><AdminActivity /></RequireAdmin>} />
+        <Route path="/bookings" element={<RequireAuth><Bookings /></RequireAuth>} />
+        <Route path="/admin/outbox" element={<RequireAdmin><AdminOutbox /></RequireAdmin>} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </div>

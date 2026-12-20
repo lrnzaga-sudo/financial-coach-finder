@@ -1,14 +1,21 @@
-import { useState, useSyncExternalStore } from "react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowLeft, Check, X, RotateCcw } from "lucide-react";
-import {
-  getApplications,
-  subscribe,
-  setApplicationStatus,
-} from "../data/applications.js";
+import { Check, X, RotateCcw } from "lucide-react";
+import { useApplicationCredential } from "../hooks/useCredentials.js";
+import ConfirmPanel from "../components/ConfirmPanel.jsx";
+import { useApplications } from "../hooks/useApplications.js";
+import { useAuth } from "../hooks/useAuth.js";
+import { formatDate } from "../lib/format.js";
+import AdminLayout from "../components/admin/AdminLayout.jsx";
+import StatusChips from "../components/admin/StatusChips.jsx";
+import ReasonForm from "../components/admin/ReasonForm.jsx";
 import ApplicationCredentialCheck from "../components/ApplicationCredentialCheck.jsx";
 
-const STATUSES = ["pending", "approved", "rejected"];
+const FILTERS = [
+  { key: "pending", label: "Pending" },
+  { key: "approved", label: "Approved" },
+  { key: "rejected", label: "Rejected" },
+];
 
 const BADGE = {
   pending: "bg-amber-100 text-amber-700",
@@ -16,11 +23,37 @@ const BADGE = {
   rejected: "bg-rose-100 text-rose-700",
 };
 
-function formatDate(iso) {
-  return new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
-}
+function ApplicationCard({ app, decide, reopen, adminId }) {
+  const [rejecting, setRejecting] = useState(false);
+  const [error, setError] = useState("");
 
-function ApplicationCard({ app }) {
+    const credential = useApplicationCredential(app.id);
+    const [confirming, setConfirming] = useState(false);
+
+    const requestApprove = () => (credential?.status === "verified" ? approve() : setConfirming(true));
+    const confirmApprove = () => {
+      setConfirming(false);
+      approve();
+    };
+    const credentialWarning =
+      credential?.status === "rejected"
+        ? "This applicant's credential was rejected."
+        : "This applicant's credential hasn't been verified yet.";
+
+  const approve = () => {
+    try {
+      decide(app.id, "approved", { adminId });
+      setError("");
+    } catch (err) {
+      setError(err.message);
+    }
+  };
+
+  const reject = (reason) => {
+    decide(app.id, "rejected", { reason, adminId });
+    setRejecting(false);
+  };
+
   return (
     <article className="space-y-4 rounded-2xl bg-white p-5 shadow-sm">
       <header className="flex items-start justify-between gap-3">
@@ -88,29 +121,70 @@ function ApplicationCard({ app }) {
         <p className="text-sm leading-relaxed text-slate-700">{app.bio}</p>
       </div>
 
-      {app.status === "pending" ? (
-        <div className="grid grid-cols-2 gap-2 pt-1">
-          <button
-            type="button"
-            onClick={() => setApplicationStatus(app.id, "approved")}
-            className="flex h-11 items-center justify-center gap-2 rounded-full bg-emerald-600 font-semibold text-white active:scale-95"
-          >
-            <Check size={18} aria-hidden="true" />
-            Approve
-          </button>
-          <button
-            type="button"
-            onClick={() => setApplicationStatus(app.id, "rejected")}
-            className="flex h-11 items-center justify-center gap-2 rounded-full border border-rose-300 font-semibold text-rose-600 active:scale-95"
-          >
-            <X size={18} aria-hidden="true" />
-            Reject
-          </button>
-        </div>
+      {app.status !== "pending" && app.reviewedAt && (
+        <p className="text-xs text-slate-500">
+          {app.status === "approved" ? "Approved" : "Rejected"} on {formatDate(app.reviewedAt)}
+        </p>
+      )}
+      {app.status === "rejected" && app.decisionReason && (
+        <p className="rounded-xl bg-rose-50 px-3 py-2 text-sm text-rose-600">Reason: {app.decisionReason}</p>
+      )}
+
+      {app.status === "approved" && (
+        <Link
+          to={`/coaches/${app.id}`}
+          className="inline-flex min-h-[44px] items-center text-sm font-semibold text-brand"
+        >
+          View public profile
+        </Link>
+      )}
+
+      {error && (
+        <p role="alert" className="rounded-xl bg-rose-50 px-3 py-2 text-sm text-rose-600">
+          {error}
+        </p>
+      )}
+
+      {app.status === "pending" && confirming ? (
+        <ConfirmPanel
+          title="Approve without a verified credential?"
+          message={`${credentialWarning} Approving lists this coach in the public directory.`}
+          confirmLabel="Approve anyway"
+          onConfirm={confirmApprove}
+          onCancel={() => setConfirming(false)}
+        />
+      ) : app.status === "pending" ? (
+        rejecting ? (
+          <ReasonForm
+            label="Reason (shown to the applicant)"
+            submitLabel="Reject application"
+            onSubmit={reject}
+            onCancel={() => setRejecting(false)}
+          />
+        ) : (
+          <div className="grid grid-cols-2 gap-2 pt-1">
+            <button
+              type="button"
+              onClick={requestApprove}
+              className="flex h-11 items-center justify-center gap-2 rounded-full bg-emerald-600 font-semibold text-white active:scale-95"
+            >
+              <Check size={18} aria-hidden="true" />
+              Approve
+            </button>
+            <button
+              type="button"
+              onClick={() => setRejecting(true)}
+              className="flex h-11 items-center justify-center gap-2 rounded-full border border-rose-300 font-semibold text-rose-600 active:scale-95"
+            >
+              <X size={18} aria-hidden="true" />
+              Reject
+            </button>
+          </div>
+        )
       ) : (
         <button
           type="button"
-          onClick={() => setApplicationStatus(app.id, "pending")}
+          onClick={() => reopen(app.id)}
           className="flex h-11 w-full items-center justify-center gap-2 rounded-full border border-slate-300 font-semibold text-slate-700 active:scale-95"
         >
           <RotateCcw size={16} aria-hidden="true" />
@@ -122,34 +196,28 @@ function ApplicationCard({ app }) {
 }
 
 export default function AdminApplications() {
-  const applications = useSyncExternalStore(subscribe, getApplications);
+  const { items, counts, decide, reopen } = useApplications();
+  const { user } = useAuth();
   const [tab, setTab] = useState("pending");
 
-  const shown = applications.filter((a) => a.status === tab);
+  const byDate = (a, b) =>
+    tab === "pending"
+      ? new Date(a.submittedAt) - new Date(b.submittedAt) // oldest first: fair queue
+      : new Date(b.submittedAt) - new Date(a.submittedAt);
+
+  const shown = items.filter((a) => a.status === tab).sort(byDate);
 
   return (
-    <div className="min-h-dvh bg-lavender pb-10">
-      <h1 className="flex-1 text-lg font-semibold">Coach applications</h1>
-      <Link
-        to="/admin/credentials"
-        className="flex min-h-[44px] items-center text-sm font-semibold text-brand"
-      >
-        Credentials
-      </Link>
+    <AdminLayout title="Coach applications" subtitle="Review each profile before it goes live.">
+      <StatusChips label="Filter applications" options={FILTERS} counts={counts} value={tab} onChange={setTab} />
 
-      <main className="space-y-4 px-5 pt-3">
-        <p className="rounded-xl bg-amber-50 px-4 py-3 text-xs text-amber-800">
-          Admin preview. Add login protection before launch, since anyone with this link can approve profiles.
-        </p>
-
-        {shown.length === 0 ? (
-          <p className="rounded-2xl bg-white p-6 text-center text-sm text-slate-500">
-            No {tab} applications.
-          </p>
-        ) : (
-          shown.map((app) => <ApplicationCard key={app.id} app={app} />)
-        )}
-      </main>
-    </div>
+      {shown.length === 0 ? (
+        <p className="rounded-2xl bg-white p-6 text-center text-sm text-slate-500">No {tab} applications.</p>
+      ) : (
+        shown.map((app) => (
+          <ApplicationCard key={app.id} app={app} decide={decide} reopen={reopen} adminId={user?.id ?? null} />
+        ))
+      )}
+    </AdminLayout>
   );
 }

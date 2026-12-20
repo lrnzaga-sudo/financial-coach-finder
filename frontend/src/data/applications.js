@@ -1,7 +1,12 @@
-/* In-memory store for coach applications.
-   Replace with API calls when the backend exists. */
+/* Coach applications (mock, browser-only). Saved in localStorage so admin
+   decisions survive a refresh. Replace with API calls when the backend exists. */
 
-let applications = [
+import { read, write, onExternalChange } from "../lib/storage.js";
+import { logAdminAction } from "../services/auditLogService.js";
+
+const MIN_REASON = 5;
+
+const SEED = [
   {
     id: "app-1",
     status: "pending",
@@ -42,6 +47,9 @@ let applications = [
     id: "app-3",
     status: "rejected",
     submittedAt: "2026-12-10T12:00:00Z",
+    reviewedAt: "2026-12-11T09:00:00Z",
+    reviewedBy: null,
+    decisionReason: "Certificate number could not be confirmed with an issuer.",
     name: "Test Applicant",
     email: "test@example.com",
     phone: "",
@@ -58,12 +66,29 @@ let applications = [
   },
 ];
 
-const listeners = new Set();
+const load = () => {
+  const stored = read("applications", null);
+  return Array.isArray(stored) ? stored : SEED;
+};
 
+let applications = load();
+const listeners = new Set();
 const emit = () => listeners.forEach((fn) => fn());
 
-/** Returns the current array. A new array is created on every change,
- *  which is what useSyncExternalStore needs to detect updates. */
+function commit(next) {
+  applications = next;
+  write("applications", applications);
+  emit();
+}
+
+onExternalChange((key) => {
+  if (key === "applications") {
+    applications = load();
+    emit();
+  }
+});
+
+/** A new array is created on every change, which useSyncExternalStore needs. */
 export const getApplications = () => applications;
 
 export const subscribe = (listener) => {
@@ -72,14 +97,69 @@ export const subscribe = (listener) => {
 };
 
 export function addApplication(app) {
-  applications = [
-    { ...app, id: `app-${Date.now()}`, status: "pending" },
+  commit([
+    {
+      submittedAt: new Date().toISOString(),
+      ...app,
+      id: `app-${Date.now()}`,
+      status: "pending",
+    },
     ...applications,
-  ];
-  emit();
+  ]);
 }
 
-export function setApplicationStatus(id, status) {
-  applications = applications.map((a) => (a.id === id ? { ...a, status } : a));
-  emit();
+/** decision: "approved" | "rejected". Rejecting needs a reason. */
+export function decideApplication(id, decision, { reason = "", adminId = null } = {}) {
+  if (decision !== "approved" && decision !== "rejected") throw new Error("Invalid decision.");
+
+  const current = applications.find((a) => a.id === id);
+  if (!current) throw new Error("Application not found.");
+  if (current.status !== "pending") throw new Error("This application was already reviewed.");
+
+  const note = reason.trim();
+  if (decision === "rejected" && note.length < MIN_REASON) {
+    throw new Error(`Add a short reason (at least ${MIN_REASON} characters).`);
+  }
+
+  const at = new Date().toISOString();
+  commit(
+    applications.map((a) =>
+      a.id === id
+        ? {
+            ...a,
+            status: decision,
+            reviewedAt: at,
+            reviewedBy: adminId,
+            decisionReason: decision === "rejected" ? note : "",
+          }
+        : a
+    )
+  );
+  logAdminAction({
+    action: `application.${decision}`,
+    targetType: "application",
+    targetId: id,
+    targetLabel: current.name,
+    reason: decision === "rejected" ? note : "",
+  });
+}
+
+/** Back to the pending queue (also unlists an approved coach). */
+export function reopenApplication(id) {
+  const current = applications.find((a) => a.id === id);
+  if (!current || current.status === "pending") return;
+
+  commit(
+    applications.map((a) =>
+      a.id === id
+        ? { ...a, status: "pending", reviewedAt: null, reviewedBy: null, decisionReason: "" }
+        : a
+    )
+  );
+  logAdminAction({
+    action: "application.reopened",
+    targetType: "application",
+    targetId: id,
+    targetLabel: current.name,
+  });
 }

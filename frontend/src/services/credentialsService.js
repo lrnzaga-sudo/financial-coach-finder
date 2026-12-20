@@ -2,6 +2,7 @@
    The server must enforce who may submit, review, and read certificate numbers. */
 
 import { COACHES } from "../data/coaches.js";
+import { logAdminAction } from "./auditLogService.js";
 
 const KEY = "coachfinder.credentials";
 const listeners = new Set();
@@ -162,10 +163,20 @@ export function reviewCredential(id, decision, reason = "") {
   const note = checkDecision(decision, reason);
   const now = new Date().toISOString();
   const state = read();
+  const item = state.items.find((c) => c.id === id);
+  if (!item) return;
+
   write({
     items: state.items.map((c) =>
       c.id === id ? { ...c, status: decision, reviewedAt: now, reason: note } : c
     ),
+  });
+  logAdminAction({
+    action: `credential.${decision}`,
+    targetType: "credential",
+    targetId: id,
+    targetLabel: `${item.coachName} · ${item.label}`,
+    reason: note,
   });
 }
 
@@ -174,6 +185,15 @@ export function reviewApplicationCredential(app, decision, reason = "") {
   const note = checkDecision(decision, reason);
   const now = new Date().toISOString();
   const state = read();
+  const shortLabel = app.credential === "Other" ? app.credentialBody || "Other" : app.credential;
+  const log = () =>
+    logAdminAction({
+      action: `credential.${decision}`,
+      targetType: "credential",
+      targetId: `cred-app-${app.id}`,
+      targetLabel: `${app.name} · ${shortLabel}`,
+      reason: note,
+    });
 
   const existing = state.items.find((c) => c.applicationId === app.id);
   if (existing) {
@@ -182,6 +202,7 @@ export function reviewApplicationCredential(app, decision, reason = "") {
         c.applicationId === app.id ? { ...c, status: decision, reviewedAt: now, reason: note } : c
       ),
     });
+    log();
     return;
   }
 
@@ -192,7 +213,7 @@ export function reviewApplicationCredential(app, decision, reason = "") {
       {
         id: `cred-app-${app.id}`,
         applicationId: app.id,
-        coachId: null, // linked to a directory coach once approved applications are listed
+        coachId: app.id, // an approved application is published under the same id
         coachName: app.name,
         type,
         label: type === "OTHER" ? app.credentialBody || "Other certification" : type,
@@ -206,10 +227,20 @@ export function reviewApplicationCredential(app, decision, reason = "") {
       ...state.items,
     ],
   });
+  log();
 }
 
 /** Back to "Not checked". */
 export function clearApplicationCredential(applicationId) {
   const state = read();
+  const item = state.items.find((c) => c.applicationId === applicationId);
   write({ items: state.items.filter((c) => c.applicationId !== applicationId) });
+  if (item) {
+    logAdminAction({
+      action: "credential.cleared",
+      targetType: "credential",
+      targetId: item.id,
+      targetLabel: `${item.coachName} · ${item.label}`,
+    });
+  }
 }

@@ -1,11 +1,12 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { ChevronLeft, Inbox, Pencil, LogOut, Send, Check, RotateCcw, BadgeCheck } from "lucide-react";
+import { ChevronLeft, Inbox, Pencil, LogOut, Send, Check, RotateCcw, BadgeCheck, CalendarDays} from "lucide-react";
 import { useCoachDashboard } from "../hooks/useCoachDashboard.js";
 import { validateEmail } from "../lib/validation.js";
 import TextField from "../components/TextField.jsx";
 import CredentialsManager from "../components/CredentialsManager.jsx";
 import { DEMO_COACH_ID } from "../services/credentialsService.js";
+import CoachSchedule from "../components/booking/CoachSchedule.jsx";
 
 const STATUS = {
   new: { label: "New", cls: "bg-brand/10 text-brand" },
@@ -465,6 +466,7 @@ export default function CoachDashboard() {
   const { profile, leads, newCount, signOut } = dash;
   const TABS = [
     { key: "leads", label: "Leads", icon: Inbox, badge: newCount },
+    { key: "schedule", label: "Schedule", icon: CalendarDays },
     { key: "profile", label: "Profile", icon: Pencil },
     { key: "credentials", label: "Credentials", icon: BadgeCheck },
     ];
@@ -497,7 +499,7 @@ export default function CoachDashboard() {
         </div>
       </section>
 
-      <div role="tablist" aria-label="Dashboard sections" className="mt-5 flex rounded-full bg-white p-1 shadow-sm">
+      <div role="tablist" aria-label="Dashboard sections" className="no-scrollbar mt-5 flex overflow-x-auto rounded-full bg-white p-1 shadow-sm">
         {TABS.map(({ key, label, icon: Icon, badge }) => (
           <button
             key={key}
@@ -505,7 +507,7 @@ export default function CoachDashboard() {
             role="tab"
             aria-selected={tab === key}
             onClick={() => setTab(key)}
-            className={`flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-full text-sm font-semibold transition ${
+            className={`flex min-h-[44px] flex-1 shrink-0 items-center justify-center gap-2 rounded-full px-4 text-sm font-semibold transition ${
               tab === key ? "bg-brand text-white" : "text-slate-600"
             }`}
           >
@@ -525,12 +527,14 @@ export default function CoachDashboard() {
       </div>
 
       <main role="tabpanel" className="mt-5">
-        {tab === "leads" ? (
-        <LeadsTab dash={dash} />
+                {tab === "leads" ? (
+          <LeadsTab dash={dash} />
+        ) : tab === "schedule" ? (
+          <CoachSchedule coachId={DEMO_COACH_ID} />
         ) : tab === "profile" ? (
-        <ProfileTab dash={dash} />
+          <ProfileTab dash={dash} />
         ) : (
-        <CredentialsManager coachId={DEMO_COACH_ID} coachName={profile.name} />
+          <CredentialsManager coachId={DEMO_COACH_ID} coachName={profile.name} />
         )}
       </main>
     </div>

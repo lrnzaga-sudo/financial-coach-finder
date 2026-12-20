@@ -18,7 +18,7 @@ if (getSessionUserId() && !users.some((u) => u.id === getSessionUserId())) {
 }
 
 const listeners = new Set();
-const publicUser = ({ id, name, email, createdAt }) => ({ id, name, email, createdAt });
+const publicUser = ({ id, name, email, role = "user", createdAt }) => ({ id, name, email, role, createdAt });
 
 function build() {
   const user = users.find((u) => u.id === getSessionUserId());
@@ -95,6 +95,7 @@ export async function signUp({ name, email, password }) {
     id: `user-${randomId()}`,
     name: name.trim(),
     email: normalized,
+    role: "user",
     salt,
     passwordHash: await hashPassword(password, salt),
     createdAt: new Date().toISOString(),
@@ -149,3 +150,29 @@ export async function deleteAccount() {
   saveUsers(users.filter((u) => u.id !== id));
   setSessionUserId(null);
 }
+
+/* DEV ONLY: a seeded admin so /admin can be opened without a backend.
+   Email: admin@coachfinder.test   Password: admin12345
+   Not created in production builds. Real admin roles must come from the server. */
+const DEV_ADMIN = { email: "admin@coachfinder.test", password: "admin12345" };
+
+async function seedDevAdmin() {
+  if (!import.meta.env.DEV || users.some((u) => u.email === DEV_ADMIN.email)) return;
+  const salt = randomId();
+  const passwordHash = await hashPassword(DEV_ADMIN.password, salt);
+  if (users.some((u) => u.email === DEV_ADMIN.email)) return;
+  saveUsers([
+    ...users,
+    {
+      id: "user-dev-admin",
+      name: "Dev Admin",
+      email: DEV_ADMIN.email,
+      role: "admin",
+      salt,
+      passwordHash,
+      createdAt: new Date().toISOString(),
+    },
+  ]);
+}
+
+seedDevAdmin();

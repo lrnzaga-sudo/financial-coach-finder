@@ -6,6 +6,7 @@ export function useAuth() {
   return {
     user,
     isAuthenticated: Boolean(user),
+    isAdmin: user?.role === "admin",
     signUp: auth.signUp,
     logIn: auth.logIn,
     logOut: auth.logOut,

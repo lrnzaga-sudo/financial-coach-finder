@@ -17,19 +17,21 @@ import {
   MessageSquareText,
   CheckCircle2,
   X,
+  CalendarClock,
 } from "lucide-react";
-import { COACHES } from "../data/coaches.js";
+import { useCoaches } from "../hooks/useCoaches.js";
 import { useFavorites } from "../hooks/useFavorites.js";
 import { useAuth } from "../hooks/useAuth.js";
 import { useInquiries } from "../hooks/useInquiries.js";
 import { createInquiry } from "../services/inquiriesService.js";
 import { signupPath } from "../lib/nav.js";
 import { formatDate } from "../lib/format.js";
-
 import ReviewsSection from "../components/ReviewsSection.jsx";
 import { useCoachReviews } from "../hooks/useCoachReviews.js";
-
 import { VerifiedCredentials } from "../components/CredentialBadge.jsx";
+import BookingSheet from "../components/booking/BookingSheet.jsx";
+import UpcomingBookingNotice from "../components/booking/UpcomingBookingNotice.jsx";
+import { useCoachRules } from "../hooks/useScheduling.js";
 
 const MESSAGE_MAX = 500;
 const MESSAGE_MIN = 20;
@@ -251,7 +253,8 @@ function InquirySuccess({ coach, name, inquiryId }) {
       </span>
       <h3 className="mt-4 font-semibold text-slate-900">Message sent, {name}</h3>
       <p className="mt-1 text-sm text-slate-600">
-        {coach.name} usually replies within {coach.replyTime}. Check your inbox for their response.
+        {coach.replyTime ? `${coach.name} usually replies within ${coach.replyTime}.` : `${coach.name} will reply by email.`}{" "}
+        Check your inbox for their response.
       </p>
       <Link
         to={isAuthenticated ? `/inquiries/${inquiryId}` : signupPath("/inquiries")}
@@ -266,7 +269,8 @@ function InquirySuccess({ coach, name, inquiryId }) {
 export default function CoachProfile() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const coach = COACHES.find((c) => String(c.id) === id);
+  const { getCoach } = useCoaches();
+  const coach = getCoach(id);
 
   const { isSaved, toggle } = useFavorites();
   const { isAuthenticated } = useAuth();
@@ -291,6 +295,9 @@ export default function CoachProfile() {
   };
 
   const { count: reviewCount } = useCoachReviews(coach?.id);
+  const [bookOpen, setBookOpen] = useState(false);
+  const { rules: bookingRules } = useCoachRules(coach?.id);
+  const canBook = Boolean(bookingRules?.enabled);
 
   if (!coach) {
     return (
@@ -374,10 +381,12 @@ export default function CoachProfile() {
             <MapPin size={18} aria-hidden="true" className="text-brand" />
             {coach.sessionTypes.includes("in-person") ? coach.city : "Works remotely"}
           </li>
-          <li className="flex items-center gap-3">
-            <Clock size={18} aria-hidden="true" className="text-brand" />
-            Typically replies in {coach.replyTime}
-          </li>
+          {coach.replyTime && (
+            <li className="flex items-center gap-3">
+              <Clock size={18} aria-hidden="true" className="text-brand" />
+              Typically replies in {coach.replyTime}
+            </li>
+          )}
           <li className="flex items-center gap-3">
             <DollarSign size={18} aria-hidden="true" className="text-brand" />
             ${coach.hourlyRate} per hour
@@ -445,6 +454,40 @@ export default function CoachProfile() {
           </div>
         </section>
 
+        {/* Booking */}
+        <section id="booking" aria-labelledby="booking-title" className="mt-6 scroll-mt-6">
+          <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
+            <div className="flex items-start gap-3">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand/10 text-brand">
+                <CalendarClock size={20} aria-hidden="true" />
+              </span>
+              <div className="min-w-0">
+                <h2 id="booking-title" className="font-semibold text-slate-900">
+                  Book a session
+                </h2>
+                <p className="mt-0.5 text-sm text-slate-500">
+                  {canBook
+                    ? `${bookingRules.durationMin}-minute sessions. Times are shown in your time zone.`
+                    : "Online booking isn't open yet. Send a message to arrange a time."}
+                </p>
+              </div>
+            </div>
+
+            <UpcomingBookingNotice coachId={coach.id} />
+
+            {canBook && (
+              <button
+                type="button"
+                onClick={() => setBookOpen(true)}
+                className="mt-4 flex h-12 w-full items-center justify-center gap-2 rounded-full border border-brand font-semibold text-brand transition active:scale-95"
+              >
+                <CalendarClock size={18} aria-hidden="true" />
+                See available times
+              </button>
+            )}
+          </div>
+        </section>
+        
         {/* Inquiry form */}
         <section id="contact" aria-labelledby="contact-title" className="mt-6 scroll-mt-6">
           <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
@@ -507,15 +550,28 @@ export default function CoachProfile() {
             className={saved ? "fill-rose-400 text-rose-400" : "text-slate-600"}
           />
         </button>
+                {canBook && (
+          <button
+            type="button"
+            onClick={openForm}
+            disabled={Boolean(sent)}
+            className="flex h-12 items-center justify-center gap-2 rounded-full border border-brand px-5 font-semibold text-brand active:scale-95 disabled:opacity-60"
+          >
+            <Send size={18} aria-hidden="true" />
+            {sent ? "Sent" : "Message"}
+          </button>
+        )}
         <button
           type="button"
-          onClick={openForm}
-          disabled={Boolean(sent)}
+          onClick={canBook ? () => setBookOpen(true) : openForm}
+          disabled={!canBook && Boolean(sent)}
           className="flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-brand font-semibold text-white shadow-lg shadow-brand/30 active:scale-95 disabled:opacity-60"
         >
-          <Send size={18} aria-hidden="true" />
-          {sent ? "Message sent" : "Contact coach"}
+          {canBook ? <CalendarClock size={18} aria-hidden="true" /> : <Send size={18} aria-hidden="true" />}
+          {canBook ? "Book a session" : sent ? "Message sent" : "Contact coach"}
         </button>
+
+        <BookingSheet open={bookOpen} onClose={() => setBookOpen(false)} coach={coach} />
       </div>
     </div>
   );

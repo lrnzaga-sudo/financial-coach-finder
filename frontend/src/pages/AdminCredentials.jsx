@@ -1,10 +1,11 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
-import { ChevronLeft, ExternalLink, ShieldCheck } from "lucide-react";
+import { ExternalLink } from "lucide-react";
 import { useAdminCredentials } from "../hooks/useCredentials.js";
 import { CREDENTIAL_TYPES } from "../services/credentialsService.js";
 import { formatDate } from "../lib/format.js";
 import { CredentialStatusBadge } from "../components/CredentialBadge.jsx";
+import AdminLayout from "../components/admin/AdminLayout.jsx";
+import StatusChips from "../components/admin/StatusChips.jsx";
 
 const FILTERS = [
   { key: "pending", label: "Pending" },
@@ -13,7 +14,7 @@ const FILTERS = [
   { key: "all", label: "All" },
 ];
 
-function ReviewCard({ item, review }) {
+function CredentialReviewCard({ item, review }) {
   const [mode, setMode] = useState("idle"); // idle | reject
   const [reason, setReason] = useState("");
   const [error, setError] = useState("");
@@ -144,54 +145,24 @@ export default function AdminCredentials() {
   const visible = items.filter((c) => filter === "all" || c.status === filter);
 
   return (
-    <div className="min-h-dvh px-5 pb-10 pt-4">
-      <Link
-        to="/admin"
-        className="-ml-2 flex min-h-[44px] w-fit items-center gap-1 px-2 text-sm font-semibold text-brand"
-      >
-        <ChevronLeft size={18} aria-hidden="true" />
-        Applications
-      </Link>
-
-      <header className="mt-1 flex items-center gap-3">
-        <span className="flex h-11 w-11 items-center justify-center rounded-full bg-brand/10 text-brand">
-          <ShieldCheck size={22} aria-hidden="true" />
-        </span>
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">Credential review</h1>
-          <p className="text-sm text-slate-500">Check each certificate with its issuer, then decide.</p>
-        </div>
-      </header>
-
-      <p className="mt-4 rounded-2xl bg-amber-50 px-4 py-3 text-xs text-amber-700">
-        Admin access isn't protected yet. Add authentication before going live.
-      </p>
-
-      <div role="group" aria-label="Filter credentials" className="no-scrollbar -mx-5 mt-4 flex gap-2 overflow-x-auto px-5">
-        {FILTERS.map((f) => (
-          <button
-            key={f.key}
-            type="button"
-            onClick={() => setFilter(f.key)}
-            aria-pressed={filter === f.key}
-            className={`min-h-[44px] shrink-0 rounded-full px-4 text-sm font-medium transition active:scale-95 ${
-              filter === f.key ? "bg-brand text-white" : "bg-white text-slate-700 shadow-sm"
-            }`}
-          >
-            {f.label} ({counts[f.key]})
-          </button>
-        ))}
-      </div>
+    <AdminLayout title="Credential review" subtitle="Check each certificate with its issuer, then decide.">
+      <StatusChips
+        label="Filter credentials"
+        options={FILTERS}
+        counts={counts}
+        value={filter}
+        onChange={setFilter}
+      />
 
       {visible.length === 0 ? (
         <p className="mt-8 text-center text-sm text-slate-500">Nothing here.</p>
       ) : (
-        <ul className="mt-4 space-y-3">
+        <ul className="space-y-3">
           {visible.map((item) => (
-            <ReviewCard key={item.id} item={item} review={review} />
+            <CredentialReviewCard key={item.id} item={item} review={review} />
           ))}
         </ul>
       )}
-    </div>
+    </AdminLayout>
   );
 }
