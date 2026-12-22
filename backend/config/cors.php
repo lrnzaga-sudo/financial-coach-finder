@@ -11,7 +11,10 @@ return [
         explode(',', env('FRONTEND_URL', 'http://localhost:5173'))
     ))),
 
-    'allowed_origins_patterns' => [],
+    // Local development only: any localhost, 127.0.0.1 or home-network address, on any port.
+    'allowed_origins_patterns' => env('APP_ENV') === 'local'
+        ? ['#^http://(localhost|127\.0\.0\.1|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+)(:\d+)?$#']
+        : [],
 
     'allowed_headers' => ['Content-Type', 'Accept', 'Authorization', 'X-Requested-With'],
 

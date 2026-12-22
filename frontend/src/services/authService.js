@@ -7,21 +7,25 @@
 import { read, write, onExternalChange } from "../lib/storage.js";
 import { validateName, validateEmail, validatePassword } from "../lib/validation.js";
 import { getSessionUserId, setSessionUserId, subscribe as subscribeSession } from "./session.js";
-import { mergeGuestFavoritesInto, deleteUserFavorites } from "./favoritesService.js";
-import { claimGuestInquiries, deleteUserInquiries } from "./inquiriesService.js";
+import { mergeGuestFavoritesInto, deleteUserFavorites, syncFavorites } from "./favoritesService.js";
+import { claimGuestInquiries, deleteUserInquiries, syncInquiries } from "./inquiriesService.js";
+import { api, apiEnabled, getToken, setToken } from "./apiClient.js";
 
 let users = read("users", []);
+// With an API, the signed-in user comes from the server and a token is required.
+let apiUser = apiEnabled && getToken() ? read("authUser", null) : null;
 
 // A session that points at a missing user (e.g. cleared storage) is dropped.
-if (getSessionUserId() && !users.some((u) => u.id === getSessionUserId())) {
+const sessionIsValid = apiEnabled ? Boolean(apiUser) : users.some((u) => u.id === getSessionUserId());
+if (getSessionUserId() && !sessionIsValid) {
   setSessionUserId(null);
 }
 
 const listeners = new Set();
-const publicUser = ({ id, name, email, role = "user", createdAt }) => ({ id, name, email, role, createdAt });
+const publicUser = ({ id, name, email, role = "user", createdAt }) => ({ id, name, email, role: role === "admin" ? "admin" : "user", createdAt });
 
 function build() {
-  const user = users.find((u) => u.id === getSessionUserId());
+  const user = apiEnabled ? apiUser : users.find((u) => u.id === getSessionUserId());
   return { user: user ? publicUser(user) : null };
 }
 
@@ -76,6 +80,51 @@ function startSession(user) {
   setSessionUserId(user.id);
 }
 
+/* ---- API mode ---- */
+
+async function startApiSession({ token, user }) {
+  setToken(token);
+  apiUser = publicUser(user);
+  write("authUser", apiUser);
+  setSessionUserId(apiUser.id);
+  await Promise.allSettled([syncFavorites(apiUser.id), syncInquiries(apiUser.id)]);
+  refresh();
+  return apiUser;
+}
+
+function clearApiSession() {
+  const id = apiUser?.id;
+  setToken(null);
+  write("authUser", null);
+  apiUser = null;
+  if (id) {
+    // The server is the source of truth, so don't leave this account's data on a shared device.
+    deleteUserFavorites(id);
+    deleteUserInquiries(id);
+  }
+  setSessionUserId(null);
+  refresh();
+}
+
+/** Turns a server validation error into the { field } error the forms already understand. */
+function apiFail(err) {
+  const [field, message] = Object.entries(err.fields ?? {})[0] ?? [];
+  return field ? fail(message, field) : err;
+}
+
+async function bootstrapApiSession() {
+  if (!apiEnabled || !getToken()) return;
+  try {
+    const { data } = await api("/me");
+    apiUser = publicUser(data);
+    write("authUser", apiUser);
+    refresh();
+    await Promise.allSettled([syncFavorites(apiUser.id), syncInquiries(apiUser.id)]);
+  } catch (err) {
+    if (err.status === 401) clearApiSession();
+  }
+}
+
 export async function signUp({ name, email, password }) {
   const nameError = validateName(name);
   if (nameError) throw fail(nameError, "name");
@@ -83,6 +132,15 @@ export async function signUp({ name, email, password }) {
   if (emailError) throw fail(emailError, "email");
   const passwordError = validatePassword(password);
   if (passwordError) throw fail(passwordError, "password");
+
+  if (apiEnabled) {
+    try {
+      const { data } = await api("/auth/register", { method: "POST", auth: false, body: { name, email: email.trim(), password } });
+      return await startApiSession(data);
+    } catch (err) {
+      throw apiFail(err);
+    }
+  }
 
   await delay(400);
   const normalized = email.trim().toLowerCase();
@@ -108,6 +166,17 @@ export async function signUp({ name, email, password }) {
 export async function logIn({ email, password }) {
   if (!email.trim() || !password) throw new Error("Enter your email and password.");
 
+  if (apiEnabled) {
+    try {
+      const { data } = await api("/auth/login", { method: "POST", auth: false, body: { email: email.trim(), password } });
+      return await startApiSession(data);
+    } catch (err) {
+      if (err.status === 422) throw new Error("Incorrect email or password.");
+      if (err.status === 429) throw new Error("Too many attempts. Please wait a minute and try again.");
+      throw err;
+    }
+  }
+
   await delay(400);
   const normalized = email.trim().toLowerCase();
   const user = users.find((u) => u.email === normalized);
@@ -120,16 +189,38 @@ export async function logIn({ email, password }) {
 }
 
 export function logOut() {
+  if (apiEnabled) {
+    api("/auth/logout", { method: "POST" }).catch(() => {});
+    clearApiSession();
+    return;
+  }
   setSessionUserId(null);
 }
 
-export async function updateProfile({ name, email }) {
+export async function updateProfile({ name, email, currentPassword }) {
   const id = getSessionUserId();
   if (!id) throw new Error("You need to be signed in.");
   const nameError = validateName(name);
   if (nameError) throw fail(nameError, "name");
   const emailError = validateEmail(email);
   if (emailError) throw fail(emailError, "email");
+
+  if (apiEnabled) {
+    const emailChanged = email.trim().toLowerCase() !== apiUser.email.toLowerCase();
+    if (emailChanged && !currentPassword) throw fail("Enter your current password to change your email.", "currentPassword");
+    try {
+      const { data } = await api("/me", {
+        method: "PATCH",
+        body: { name: name.trim(), ...(emailChanged ? { email: email.trim(), currentPassword } : {}) },
+      });
+      apiUser = publicUser(data);
+      write("authUser", apiUser);
+      refresh();
+      return apiUser;
+    } catch (err) {
+      throw apiFail(err);
+    }
+  }
 
   await delay(300);
   const normalized = email.trim().toLowerCase();
@@ -141,9 +232,18 @@ export async function updateProfile({ name, email }) {
 }
 
 /** Removes the account together with its saved coaches and inquiry history. */
-export async function deleteAccount() {
+export async function deleteAccount(password) {
   const id = getSessionUserId();
   if (!id) return;
+  if (apiEnabled) {
+    try {
+      await api("/me", { method: "DELETE", body: { password } });
+    } catch (err) {
+      throw apiFail(err);
+    }
+    clearApiSession();
+    return;
+  }
   await delay(300);
   deleteUserFavorites(id);
   deleteUserInquiries(id);
@@ -157,7 +257,7 @@ export async function deleteAccount() {
 const DEV_ADMIN = { email: "admin@coachfinder.test", password: "admin12345" };
 
 async function seedDevAdmin() {
-  if (!import.meta.env.DEV || users.some((u) => u.email === DEV_ADMIN.email)) return;
+  if (apiEnabled || !import.meta.env.DEV || users.some((u) => u.email === DEV_ADMIN.email)) return;
   const salt = randomId();
   const passwordHash = await hashPassword(DEV_ADMIN.password, salt);
   if (users.some((u) => u.email === DEV_ADMIN.email)) return;
@@ -176,3 +276,4 @@ async function seedDevAdmin() {
 }
 
 seedDevAdmin();
+bootstrapApiSession();

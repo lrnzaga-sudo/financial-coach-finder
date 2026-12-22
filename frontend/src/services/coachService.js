@@ -1,10 +1,12 @@
-const BASE = (import.meta.env.VITE_API_URL ?? "").replace(/\/$/, "");
+import { api } from "./apiClient.js";
+
+export { apiEnabled } from "./apiClient.js";
 
 export async function fetchCoach(id, { signal } = {}) {
-  if (!BASE) throw new Error("VITE_API_URL is not set.");
+  return (await api(`/coaches/${id}`, { auth: false, signal })).data;
+}
 
-  const res = await fetch(`${BASE}/coaches/${id}`, { headers: { Accept: "application/json" }, signal });
-  if (!res.ok) throw Object.assign(new Error("Coach request failed."), { status: res.status });
-
-  return (await res.json()).data;
+/** Emails the coach. A signed-in client's token links the inquiry to their account history. */
+export async function sendInquiry(coachId, { name, email, message }) {
+  return (await api(`/coaches/${coachId}/inquiries`, { method: "POST", body: { name, email, message } })).data;
 }

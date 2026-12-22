@@ -5,6 +5,7 @@
 import { read, write, onExternalChange } from "../lib/storage.js";
 import { GUEST, getOwnerId, subscribe as subscribeSession } from "./session.js";
 import { track } from "./analyticsService.js";
+import { api, apiEnabled } from "./apiClient.js";
 
 let all = read("inquiries", []); // flat list, each record carries its ownerId
 const listeners = new Set();
@@ -53,10 +54,11 @@ function patch(id, change) {
   commit(all.map((i) => (i.id === id && i.ownerId === owner ? change(i) : i)));
 }
 
-export function createInquiry({ coach, name, email, message }) {
+export function createInquiry({ coach, name, email, message, serverId = null }) {
   const now = new Date().toISOString();
   const inquiry = {
     id: newId(),
+    serverId, // id on the backend, when the message was emailed through the API
     ownerId: getOwnerId(),
     coachId: coach.id,
     // Snapshot, so history still reads correctly if the coach profile changes.
@@ -102,6 +104,10 @@ export function markReplied(id) {
 
 export function deleteInquiry(id) {
   const owner = getOwnerId();
+  const record = all.find((i) => i.id === id && i.ownerId === owner);
+  if (apiEnabled && record?.serverId && owner !== GUEST) {
+    api(`/me/inquiries/${record.serverId}`, { method: "DELETE" }).catch(() => {});
+  }
   commit(all.filter((i) => !(i.id === id && i.ownerId === owner)));
 }
 
@@ -121,4 +127,32 @@ export function claimGuestInquiries(userId, email) {
 
 export function deleteUserInquiries(userId) {
   commit(all.filter((i) => i.ownerId !== userId));
+}
+
+/** Adds inquiries made on other devices to this account's history. Existing local records are kept as they are. */
+export async function syncInquiries(userId) {
+  if (!apiEnabled) return;
+  try {
+    const { data } = await api("/me/inquiries");
+    const known = new Set(all.filter((i) => i.ownerId === userId && i.serverId).map((i) => i.serverId));
+    const added = data
+      .filter((i) => !known.has(i.id))
+      .map((i) => ({
+        id: `srv-${i.id}`,
+        serverId: i.id,
+        ownerId: userId,
+        coachId: i.coach.id,
+        coachName: i.coach.name ?? "Coach",
+        coachPhoto: i.coach.photoUrl,
+        name: i.name,
+        email: i.email,
+        message: i.message,
+        createdAt: i.createdAt,
+        status: "sent",
+        history: [{ event: "sent", at: i.createdAt }],
+      }));
+    if (added.length) commit([...added, ...all]);
+  } catch {
+    // Keep the local history.
+  }
 }
