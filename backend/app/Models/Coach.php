@@ -63,10 +63,16 @@ class Coach extends Model
         return $this->belongsToMany(Language::class, 'coach_language');
     }
 
+    public function inquiries(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(Inquiry::class);
+    }
+
     public function verifiedCredentials(): \Illuminate\Database\Eloquent\Relations\HasMany
     {
         return $this->hasMany(CoachCredential::class)
             ->where('status', CoachCredential::VERIFIED)
+            ->where(fn ($q) => $q->whereNull('expires_on')->orWhereDate('expires_on', '>=', now()))
             ->orderBy('label');
     }
 

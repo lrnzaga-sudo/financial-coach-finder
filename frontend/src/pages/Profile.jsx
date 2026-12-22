@@ -6,6 +6,7 @@ import { useFavorites } from "../hooks/useFavorites.js";
 import { useInquiries } from "../hooks/useInquiries.js";
 import { formatMonthYear, initials } from "../lib/format.js";
 import { loginPath, signupPath } from "../lib/nav.js";
+import { apiEnabled } from "../services/apiClient.js";
 import { validateName, validateEmail } from "../lib/validation.js";
 import PageHeader from "../components/PageHeader.jsx";
 import TextField from "../components/TextField.jsx";
@@ -33,7 +34,7 @@ function NavRow({ to, icon: Icon, title, detail }) {
 /** Edit name and email. Remounted (key) when the signed-in user changes. */
 function ProfileForm({ user }) {
   const { updateProfile } = useAuth();
-  const [form, setForm] = useState({ name: user.name, email: user.email });
+  const [form, setForm] = useState({ name: user.name, email: user.email, currentPassword: "" });
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState("");
   const [saving, setSaving] = useState(false);
@@ -92,6 +93,18 @@ function ProfileForm({ user }) {
         error={errors.email}
         help="Coach replies are sent to the email you use on each inquiry."
       />
+      {apiEnabled && form.email.trim().toLowerCase() !== user.email.toLowerCase() && (
+        <TextField
+          id="profile-current-password"
+          label="Current password"
+          type="password"
+          autoComplete="current-password"
+          value={form.currentPassword}
+          onChange={update("currentPassword")}
+          error={errors.currentPassword}
+          help="Needed to change your email."
+        />
+      )}
 
       {formError && (
         <p role="alert" className="rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-600">
@@ -122,11 +135,23 @@ export default function Profile() {
   const { items: inquiries } = useInquiries();
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [deletePassword, setDeletePassword] = useState("");
+  const [deleteError, setDeleteError] = useState("");
 
   const handleDelete = async () => {
+    if (apiEnabled && !deletePassword) {
+      setDeleteError("Enter your password to delete your account.");
+      return;
+    }
     setDeleting(true);
-    await deleteAccount();
-    navigate("/", { replace: true });
+    setDeleteError("");
+    try {
+      await deleteAccount(deletePassword);
+      navigate("/", { replace: true });
+    } catch (err) {
+      setDeleting(false);
+      setDeleteError(err.message || "We couldn't delete your account. Please try again.");
+    }
   };
 
   // Signed out: invite the visitor to sign in.
@@ -185,7 +210,9 @@ export default function Profile() {
           <div className="min-w-0">
             <h2 className="truncate font-semibold text-slate-900">{user.name}</h2>
             <p className="truncate text-sm text-slate-500">{user.email}</p>
-            <p className="text-xs text-slate-400">Member since {formatMonthYear(user.createdAt)}</p>
+            {user.createdAt && (
+              <p className="text-xs text-slate-400">Member since {formatMonthYear(user.createdAt)}</p>
+            )}
           </div>
         </section>
 
@@ -212,7 +239,19 @@ export default function Profile() {
         </button>
 
         {confirmDelete ? (
-          <ConfirmPanel
+          <>
+            {apiEnabled && (
+              <TextField
+                id="delete-password"
+                label="Confirm with your password"
+                type="password"
+                autoComplete="current-password"
+                value={deletePassword}
+                onChange={(e) => setDeletePassword(e.target.value)}
+                error={deleteError}
+              />
+            )}
+            <ConfirmPanel
             title="Delete your account?"
             message="Your saved coaches and inquiry history are permanently removed from this account."
             confirmLabel="Delete account"
@@ -220,6 +259,7 @@ export default function Profile() {
             onConfirm={handleDelete}
             onCancel={() => setConfirmDelete(false)}
           />
+          </>
         ) : (
           <button
             type="button"

@@ -20,8 +20,10 @@ export function useCoachProfile(id) {
   }, [id, remote]);
 
   const current = result.id === id ? result : {};
-  // A 404 means unlisted, so don't show the local copy. Other errors fall back to it.
-  const coach = current.error?.status === 404 ? undefined : current.coach ?? local;
+  // The directory still lists the local mock coaches, so any failure (including a 404
+  // from an unseeded database) falls back to the local copy. Once the directory reads
+  // from the API, treat a 404 as "not found" again.
+  const coach = current.coach ?? local;
 
   return { coach, loading: remote && !current.coach && !current.error };
 }

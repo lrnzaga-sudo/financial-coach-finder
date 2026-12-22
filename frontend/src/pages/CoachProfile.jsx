@@ -24,6 +24,7 @@ import { useFavorites } from "../hooks/useFavorites.js";
 import { useAuth } from "../hooks/useAuth.js";
 import { useInquiries } from "../hooks/useInquiries.js";
 import { createInquiry } from "../services/inquiriesService.js";
+import { apiEnabled, sendInquiry } from "../services/coachService.js";
 import { signupPath } from "../lib/nav.js";
 import { formatDate } from "../lib/format.js";
 import ReviewsSection from "../components/ReviewsSection.jsx";
@@ -114,15 +115,25 @@ function InquiryForm({ coach, onSuccess }) {
 
     setSubmitting(true);
     try {
-      // Replace this with a real request to your backend, which emails the coach.
-      // The backend looks up the coach by id, so the email never reaches the browser.
-      await new Promise((resolve) => setTimeout(resolve, 800));
+      // API coaches have numeric ids. Locally approved applications (app-...) have no backend yet.
+      let serverId = null;
+      if (apiEnabled && /^\d+$/.test(String(coach.id))) {
+        const sent = await sendInquiry(coach.id, { name: form.name.trim(), email: form.email.trim(), message: form.message.trim() });
+        serverId = sent.id;
+      } else {
+        await new Promise((resolve) => setTimeout(resolve, 800));
+      }
       // Record it so the client can track it under My inquiries. A real backend
       // returns this record after emailing the coach.
-      const inquiry = createInquiry({ coach, name: form.name, email: form.email, message: form.message });
+      const inquiry = createInquiry({ coach, name: form.name, email: form.email, message: form.message, serverId });
       onSuccess(form.name.trim(), inquiry);
-    } catch {
-      setSubmitError("We couldn't send your message. Please try again.");
+    } catch (err) {
+      if (err.fields && Object.keys(err.fields).length) setErrors(err.fields);
+      setSubmitError(
+        err.status === 429
+          ? "You've sent several messages recently. Please try again in a few minutes."
+          : "We couldn't send your message. Please try again."
+      );
     } finally {
       setSubmitting(false);
     }

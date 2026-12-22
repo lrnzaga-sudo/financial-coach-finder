@@ -11,14 +11,18 @@ function ReviewForm({ existing, submit, onDone }) {
   const [rating, setRating] = useState(existing?.rating ?? 0);
   const [text, setText] = useState(existing?.text ?? "");
   const [errors, setErrors] = useState({});
+  const [saving, setSaving] = useState(false);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    setSaving(true);
     try {
-      submit({ rating, text });
+      await submit({ rating, text });
       onDone?.();
     } catch (err) {
       setErrors({ [err.field || "form"]: err.message });
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -73,6 +77,7 @@ function ReviewForm({ existing, submit, onDone }) {
       <div className="mt-4 flex gap-3">
         <button
           type="submit"
+          disabled={saving}
           className="flex h-12 flex-1 items-center justify-center rounded-full bg-brand font-semibold text-white shadow-lg shadow-brand/30 transition active:scale-95"
         >
           {existing ? "Save changes" : "Post review"}
@@ -97,6 +102,7 @@ function Gate({ eligibility }) {
     "signed-out": "Log in to review a coach you've been in contact with.",
     "no-contact": "Reviews are open to clients who have contacted this coach. Send a message to get started.",
     "awaiting-reply": "You can review once this coach has replied to your message.",
+    "too-soon": "You can review this coach a little while after you contact them.",
   }[eligibility];
 
   return (

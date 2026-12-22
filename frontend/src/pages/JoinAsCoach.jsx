@@ -4,6 +4,7 @@ import { ArrowLeft, Camera, CheckCircle2, ShieldCheck } from "lucide-react";
 import { Chip } from "../components/ChipRow.jsx";
 import { SPECIALTIES, LANGUAGES } from "../lib/filters.js";
 import { addApplication } from "../data/applications.js";
+import { applicationApiEnabled, submitApplication } from "../services/applicationService.js";
 import { CREDENTIAL_TYPES } from "../services/credentialsService.js";
 
 const CREDENTIALS = CREDENTIAL_TYPES.map((t) => (t.code === "OTHER" ? "Other" : t.code));
@@ -120,6 +121,7 @@ export default function JoinAsCoach() {
   const [errors, setErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
   const [done, setDone] = useState(false);
+  const [submitError, setSubmitError] = useState("");
 
   const set = (key, value) => {
     setForm((f) => ({ ...f, [key]: value }));
@@ -153,7 +155,31 @@ export default function JoinAsCoach() {
     }
 
     setSubmitting(true);
-    // Replace this timer with a request to your backend.
+    setSubmitError("");
+    const finish = () => {
+      setSubmitting(false);
+      setDone(true);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    };
+
+    if (applicationApiEnabled) {
+      submitApplication(form)
+        .then(finish)
+        .catch((err) => {
+          setSubmitting(false);
+          if (err.fields && Object.keys(err.fields).length) setErrors(err.fields);
+          setSubmitError(
+            err.status === 429
+              ? "Too many applications from this connection. Please try again later."
+              : err.fields?.email
+                ? err.fields.email
+                : "We couldn't submit your application. Please check the form and try again."
+          );
+        });
+      return;
+    }
+
+    // No API configured: keep the browser-only mock.
     setTimeout(() => {
       const { photo, ...rest } = form;
       addApplication({
@@ -162,9 +188,7 @@ export default function JoinAsCoach() {
         photoName: photo?.name ?? null,
         submittedAt: new Date().toISOString(),
       });
-      setSubmitting(false);
-      setDone(true);
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      finish();
     }, 800);
   };
 
@@ -413,6 +437,12 @@ export default function JoinAsCoach() {
             </label>
             {errors.agree && <p className="mt-2 text-xs text-rose-500">{errors.agree}</p>}
           </div>
+
+          {submitError && (
+            <p role="alert" className="mb-3 text-sm text-rose-600">
+              {submitError}
+            </p>
+          )}
 
           <button
             type="submit"

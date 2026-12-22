@@ -20,11 +20,18 @@ function CredentialReviewCard({ item, review }) {
   const [error, setError] = useState("");
   const issuer = CREDENTIAL_TYPES.find((t) => t.code === item.type)?.issuer;
 
-  const verify = () => review(item.id, "verified");
-  const reject = (e) => {
+  const verify = async () => {
+    try {
+      setError("");
+      await review(item.id, "verified");
+    } catch (err) {
+      setError(err.message);
+    }
+  };
+  const reject = async (e) => {
     e.preventDefault();
     try {
-      review(item.id, "rejected", reason);
+      await review(item.id, "rejected", reason);
       setMode("idle");
       setReason("");
       setError("");
@@ -134,6 +141,11 @@ function CredentialReviewCard({ item, review }) {
             </button>
           )}
         </div>
+      )}
+      {mode === "idle" && error && (
+        <p role="alert" className="mt-2 text-sm text-rose-600">
+          {error}
+        </p>
       )}
     </li>
   );

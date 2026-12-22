@@ -33,7 +33,7 @@ class SetCoachPhoto extends Command
         }
 
         $stored = Storage::disk('public')->putFile('coaches', $file);
-        $coach->update(['photo_url' => Storage::disk('public')->url($stored)]);
+        $coach->update(['photo_url' => asset('storage/'.$stored)]);
         $this->info($coach->photo_url);
 
         return self::SUCCESS;
