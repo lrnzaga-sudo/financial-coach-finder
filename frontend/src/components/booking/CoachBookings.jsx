@@ -1,10 +1,12 @@
 import { useState } from "react";
+import { MessageCircle } from "lucide-react";
 import { useCoachRules, useCoachBookings } from "../../hooks/useScheduling.js";
+import { openConversationAsCoach } from "../../services/messagesService.js";
 import { browserTimeZone, formatDateTimeZoned, zoneAbbr } from "../../lib/timezone.js";
 import { formatMoney, refundLine } from "../../lib/policy.js";
 import ReasonForm from "../admin/ReasonForm.jsx";
 
-function BookingRow({ booking, tz, onCancel, onRefund }) {
+function BookingRow({ booking, tz, onCancel, onRefund, onMessage }) {
   const [cancelling, setCancelling] = useState(false);
   const start = Date.parse(booking.startsAt);
   const cancelled = booking.status === "cancelled";
@@ -52,6 +54,17 @@ function BookingRow({ booking, tz, onCancel, onRefund }) {
         </div>
       )}
 
+      {onMessage && !cancelled && (
+        <button
+          type="button"
+          onClick={() => onMessage(booking)}
+          className="mt-3 flex h-11 w-full items-center justify-center gap-2 rounded-full border border-brand text-sm font-semibold text-brand active:scale-95"
+        >
+          <MessageCircle size={16} aria-hidden="true" />
+          Message client
+        </button>
+      )}
+
       {canCancel &&
         (cancelling ? (
           <div className="mt-3">
@@ -79,14 +92,39 @@ function BookingRow({ booking, tz, onCancel, onRefund }) {
   );
 }
 
-export default function CoachBookings({ coachId }) {
+export default function CoachBookings({ coachId, onMessage }) {
   const { rules } = useCoachRules(coachId);
   const { upcoming, past, cancel, markRefunded } = useCoachBookings(coachId);
+  const [chatError, setChatError] = useState("");
   const tz = rules?.timezone ?? browserTimeZone();
+
+  const openChat = (booking) => {
+    try {
+      const conversation = openConversationAsCoach({
+        coachId: booking.coachId,
+        coachName: booking.coachName,
+        coachPhoto: booking.coachPhoto,
+        clientId: booking.clientId,
+        clientName: booking.clientName,
+      });
+      setChatError("");
+      onMessage?.(conversation.id);
+    } catch (err) {
+      setChatError(err.message);
+    }
+  };
+
+  const rowProps = { tz, onCancel: cancel, onRefund: markRefunded, onMessage: onMessage ? openChat : undefined };
 
   return (
     <div className="space-y-5">
       <p className="text-xs text-slate-500">Times shown in your time zone ({tz.replace(/_/g, " ")}).</p>
+
+      {chatError && (
+        <p role="alert" className="rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-600">
+          {chatError}
+        </p>
+      )}
 
       <section aria-labelledby="bk-up">
         <h2 id="bk-up" className="mb-2 font-semibold text-slate-900">
@@ -97,7 +135,7 @@ export default function CoachBookings({ coachId }) {
         ) : (
           <ul className="space-y-3">
             {upcoming.map((b) => (
-              <BookingRow key={b.id} booking={b} tz={tz} onCancel={cancel} onRefund={markRefunded} />
+              <BookingRow key={b.id} booking={b} {...rowProps} />
             ))}
           </ul>
         )}
@@ -110,7 +148,7 @@ export default function CoachBookings({ coachId }) {
           </h2>
           <ul className="space-y-3">
             {past.map((b) => (
-              <BookingRow key={b.id} booking={b} tz={tz} onCancel={cancel} onRefund={markRefunded} />
+              <BookingRow key={b.id} booking={b} {...rowProps} />
             ))}
           </ul>
         </section>

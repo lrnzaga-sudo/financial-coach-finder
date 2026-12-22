@@ -4,6 +4,7 @@
 
 import { read, write, onExternalChange } from "../lib/storage.js";
 import { GUEST, getOwnerId, subscribe as subscribeSession } from "./session.js";
+import { track } from "./analyticsService.js";
 
 let all = read("favorites", {}); // { [ownerId]: [{ coachId, savedAt }] }
 const listeners = new Set();
@@ -47,6 +48,7 @@ export function addFavorite(coachId, savedAt = new Date().toISOString()) {
   const current = all[owner] ?? [];
   if (current.some((i) => i.coachId === coachId)) return;
   commit({ ...all, [owner]: [...current, { coachId, savedAt }] });
+  track(coachId, "saves");
 }
 
 export function removeFavorite(coachId) {

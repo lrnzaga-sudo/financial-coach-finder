@@ -13,6 +13,8 @@ import BottomTabBar from "../components/BottomTabBar.jsx";
 import CoachBanner from "../components/CoachBanner.jsx";
 import SiteFooter from "../components/SiteFooter.jsx";
 import { useCoaches } from "../hooks/useCoaches.js";
+import { useFeaturedIds } from "../hooks/useSubscription.js";
+import { pinFeatured } from "../lib/featured.js";
 import {
   PRICE_MAX,
   parseFilters,
@@ -42,6 +44,7 @@ export default function Directory() {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const { coaches } = useCoaches();
+  const featuredIds = useFeaturedIds();
 
   // URL is the source of truth for filters, so results are shareable.
   const filters = useMemo(() => parseFilters(params), [params]);
@@ -68,10 +71,11 @@ export default function Directory() {
     return () => clearTimeout(timer);
   }, []);
 
-  const results = useMemo(
-    () => sortCoaches(filterCoaches(coaches, filters), sort),
-    [coaches, filters, sort]
-  );
+  const results = useMemo(() => {
+    const sorted = sortCoaches(filterCoaches(coaches, filters), sort);
+    // Featured coaches are pinned only under the default sort, never under the price sorts.
+    return sort === "rating" ? pinFeatured(sorted, featuredIds) : sorted;
+  }, [coaches, filters, sort, featuredIds]);
 
   const activeCount = countActiveFilters(filters);
   const isUnder100 = filters.max <= 100;

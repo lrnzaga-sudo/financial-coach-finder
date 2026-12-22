@@ -7,6 +7,7 @@ import BookingCard from "../components/booking/BookingCard.jsx";
 import { useMyBookings } from "../hooks/useScheduling.js";
 import { browserTimeZone } from "../lib/timezone.js";
 import ReminderSettings from "../components/booking/ReminderSettings.jsx";
+import MessagesLink from "../components/messaging/MessagesLink.jsx";
 
 const TABS = [
   { key: "upcoming", label: "Upcoming" },
@@ -24,6 +25,7 @@ export default function Bookings() {
         title="My bookings"
         subtitle={`Times shown in ${browserTimeZone().replace(/_/g, " ")}`}
         fallback="/profile"
+        right={<MessagesLink />}
       />
       <main className="space-y-4 px-5">
         <ReminderSettings />

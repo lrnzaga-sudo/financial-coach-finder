@@ -1,12 +1,15 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { ChevronLeft, Inbox, Pencil, LogOut, Send, Check, RotateCcw, BadgeCheck, CalendarDays} from "lucide-react";
+import { ChevronLeft, Inbox, Pencil, LogOut, Send, Check, RotateCcw, BadgeCheck, CalendarDays, MessageSquare, TrendingUp} from "lucide-react";
 import { useCoachDashboard } from "../hooks/useCoachDashboard.js";
 import { validateEmail } from "../lib/validation.js";
 import TextField from "../components/TextField.jsx";
 import CredentialsManager from "../components/CredentialsManager.jsx";
 import { DEMO_COACH_ID } from "../services/credentialsService.js";
 import CoachSchedule from "../components/booking/CoachSchedule.jsx";
+import CoachMessages from "../components/messaging/CoachMessages.jsx";
+import { useCoachConversations } from "../hooks/useMessages.js";
+import GrowthTab from "../components/growth/GrowthTab.jsx";
 
 const STATUS = {
   new: { label: "New", cls: "bg-brand/10 text-brand" },
@@ -460,13 +463,17 @@ function ProfileTab({ dash }) {
 export default function CoachDashboard() {
   const dash = useCoachDashboard();
   const [tab, setTab] = useState("leads");
+  const [chatId, setChatId] = useState(null);
+  const { unreadTotal: unreadMessages } = useCoachConversations(DEMO_COACH_ID);
 
   if (!dash.session) return <CoachGate onSignIn={dash.signIn} />;
 
   const { profile, leads, newCount, signOut } = dash;
   const TABS = [
     { key: "leads", label: "Leads", icon: Inbox, badge: newCount },
+    { key: "messages", label: "Messages", icon: MessageSquare, badge: unreadMessages },
     { key: "schedule", label: "Schedule", icon: CalendarDays },
+    { key: "growth", label: "Growth", icon: TrendingUp },
     { key: "profile", label: "Profile", icon: Pencil },
     { key: "credentials", label: "Credentials", icon: BadgeCheck },
     ];
@@ -527,10 +534,20 @@ export default function CoachDashboard() {
       </div>
 
       <main role="tabpanel" className="mt-5">
-                {tab === "leads" ? (
+        {tab === "leads" ? (
           <LeadsTab dash={dash} />
+        ) : tab === "messages" ? (
+          <CoachMessages coachId={DEMO_COACH_ID} openId={chatId} onOpen={setChatId} />
         ) : tab === "schedule" ? (
-          <CoachSchedule coachId={DEMO_COACH_ID} />
+          <CoachSchedule
+            coachId={DEMO_COACH_ID}
+            onMessage={(conversationId) => {
+              setChatId(conversationId);
+              setTab("messages");
+            }}
+          />
+        ) : tab === "growth" ? (
+          <GrowthTab coachId={DEMO_COACH_ID} />
         ) : tab === "profile" ? (
           <ProfileTab dash={dash} />
         ) : (

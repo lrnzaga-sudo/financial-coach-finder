@@ -7,7 +7,7 @@ const VIEWS = [
   { key: "availability", label: "Availability" },
 ];
 
-export default function CoachSchedule({ coachId }) {
+export default function CoachSchedule({ coachId, onMessage }) {
   const [view, setView] = useState("bookings");
 
   return (
@@ -27,7 +27,11 @@ export default function CoachSchedule({ coachId }) {
           </button>
         ))}
       </div>
-      {view === "bookings" ? <CoachBookings coachId={coachId} /> : <AvailabilityEditor coachId={coachId} />}
+      {view === "bookings" ? (
+        <CoachBookings coachId={coachId} onMessage={onMessage} />
+      ) : (
+        <AvailabilityEditor coachId={coachId} />
+      )}
     </div>
   );
 }
