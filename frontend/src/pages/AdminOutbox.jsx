@@ -11,6 +11,11 @@ const KINDS = {
   "booking.confirmed": "Booking confirmed",
   "booking.cancelled": "Booking cancelled",
   "booking.reminder": "Reminder",
+  "message.new": "New message",
+  "subscription.started": "Plan started",
+  "subscription.scheduled": "Plan change scheduled",
+  "subscription.canceled": "Plan canceled",
+  "subscription.resumed": "Plan resumed",
 };
 
 export default function AdminOutbox() {

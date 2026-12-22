@@ -6,7 +6,7 @@ export const FAQS = [
   },
   {
     q: "How much does it cost?",
-    a: "Each coach sets their own hourly rate, which you can see on their profile before you contact them. CoachFinder doesn't charge clients to search, save profiles, or send a message. Any fee you pay goes to the coach for the session.",
+        a: "Each coach sets their own hourly rate, which you can see on their profile before you contact them. CoachFinder doesn't charge clients to search, save profiles, or send a message. Any fee you pay goes to the coach for the session. Coaches can choose an optional paid plan for analytics or featured placement. It doesn't change your price, and featured coaches are labeled.",
   },
   {
     q: "How do I contact a coach?",
@@ -26,6 +26,6 @@ export const FAQS = [
   },
   {
     q: "How do I become a coach?",
-    a: "Use the 'For Coaches' link at the top of the page or the 'Become a Coach' button in the footer. Listing is free. Applications are reviewed before your profile goes live.",
+    a: "Use the 'For Coaches' link at the top of the page or the 'Become a Coach' button in the footer. Listing is free, and optional paid plans add analytics and featured placement. Applications are reviewed before your profile goes live.",
   },
 ];

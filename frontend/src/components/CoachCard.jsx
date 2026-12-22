@@ -1,6 +1,9 @@
 import { Link } from "react-router-dom";
 import { Heart, MapPin, Star, Clock, ArrowRight, DollarSign } from "lucide-react";
 import { VerifiedCredentials } from "./CredentialBadge.jsx";
+import FeaturedBadge from "./growth/FeaturedBadge.jsx";
+import { useFeaturedIds } from "../hooks/useSubscription.js";
+import { useImpression } from "../hooks/useTracking.js";
 
 /**
  * Coach card styled after a job listing card.
@@ -8,7 +11,10 @@ import { VerifiedCredentials } from "./CredentialBadge.jsx";
  * button sits above it with z-10, so the markup stays valid (no interactive
  * elements nested inside an anchor).
  */
-export default function CoachCard({ coach, variant = "default", saved = false, onToggleSave }) {
+export default function CoachCard({ coach, variant = "default", saved = false, onToggleSave, promoted: promotedProp }) {
+  const localPromoted = useFeaturedIds().has(String(coach.id));
+  const promoted = promotedProp ?? localPromoted;
+  const impressionRef = useImpression(coach.id);
   const featured = variant === "featured";
   const location = coach.sessionTypes.includes("in-person") ? coach.city : "Remote";
   const sessionLabel = coach.sessionTypes.includes("remote") ? "Remote" : "In-person";
@@ -35,7 +41,10 @@ export default function CoachCard({ coach, variant = "default", saved = false, o
 
   return (
     <article
-      className={`relative rounded-2xl p-4 transition active:scale-[0.98] ${surface}`}
+      ref={impressionRef}
+      className={`relative rounded-2xl p-4 transition active:scale-[0.98] ${surface} ${
+        promoted ? "ring-2 ring-amber-300" : ""
+      }`}
     >
       {/* Top row: photo, name, location, save */}
       <div className="flex items-start gap-3">
@@ -47,6 +56,7 @@ export default function CoachCard({ coach, variant = "default", saved = false, o
         />
 
         <div className="min-w-0 flex-1">
+          {promoted && <FeaturedBadge className="mb-1" />}
           <h3 className="truncate text-base font-semibold">
             <Link
               to={`/coaches/${coach.id}`}

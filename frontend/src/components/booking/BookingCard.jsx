@@ -5,6 +5,7 @@ import ConfirmPanel from "../ConfirmPanel.jsx";
 import { downloadBookingIcs } from "../../lib/ics.js";
 import { browserTimeZone, formatDateTimeZoned, zoneAbbr } from "../../lib/timezone.js";
 import { POLICY_DEFAULT, formatMoney, policySummary, refundLine, refundMessage, refundOutcome } from "../../lib/policy.js";
+import ChatButton from "../messaging/ChatButton.jsx";
 
 export default function BookingCard({ booking, onCancel }) {
   const [confirming, setConfirming] = useState(false);
@@ -74,6 +75,13 @@ export default function BookingCard({ booking, onCancel }) {
       )}
       {cancelled && booking.refund && (
         <p className="mt-3 rounded-xl bg-lavender px-3 py-2 text-sm text-slate-700">{refundLine(booking.refund, "client")}</p>
+      )}
+
+      {!cancelled && (
+        <ChatButton
+          coach={{ id: booking.coachId, name: booking.coachName, photo: booking.coachPhoto }}
+          className="mt-3"
+        />
       )}
 
       {upcoming && <p className="mt-3 text-xs text-slate-500">{policySummary(policy)}</p>}

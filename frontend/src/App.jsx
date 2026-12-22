@@ -22,6 +22,8 @@ import AdminActivity from "./pages/AdminActivity.jsx";
 import Bookings from "./pages/Bookings.jsx";
 import ReminderCenter from "./components/booking/ReminderCenter.jsx";
 import AdminOutbox from "./pages/AdminOutbox.jsx";
+import Messages from "./pages/Messages.jsx";
+import MessageThreadPage from "./pages/MessageThreadPage.jsx";
 
 export default function App() {
   return (
@@ -50,6 +52,8 @@ export default function App() {
         <Route path="/admin/activity" element={<RequireAdmin><AdminActivity /></RequireAdmin>} />
         <Route path="/bookings" element={<RequireAuth><Bookings /></RequireAuth>} />
         <Route path="/admin/outbox" element={<RequireAdmin><AdminOutbox /></RequireAdmin>} />
+        <Route path="/messages" element={<RequireAuth><Messages /></RequireAuth>} />
+        <Route path="/messages/:id" element={<RequireAuth><MessageThreadPage /></RequireAuth>} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </div>

@@ -19,7 +19,7 @@ import {
   X,
   CalendarClock,
 } from "lucide-react";
-import { useCoaches } from "../hooks/useCoaches.js";
+import { useCoachProfile } from "../hooks/useCoachProfile.js";
 import { useFavorites } from "../hooks/useFavorites.js";
 import { useAuth } from "../hooks/useAuth.js";
 import { useInquiries } from "../hooks/useInquiries.js";
@@ -32,6 +32,10 @@ import { VerifiedCredentials } from "../components/CredentialBadge.jsx";
 import BookingSheet from "../components/booking/BookingSheet.jsx";
 import UpcomingBookingNotice from "../components/booking/UpcomingBookingNotice.jsx";
 import { useCoachRules } from "../hooks/useScheduling.js";
+import ChatButton from "../components/messaging/ChatButton.jsx";
+import FeaturedBadge from "../components/growth/FeaturedBadge.jsx";
+import { useFeaturedIds } from "../hooks/useSubscription.js";
+import { useProfileView } from "../hooks/useTracking.js";
 
 const MESSAGE_MAX = 500;
 const MESSAGE_MIN = 20;
@@ -269,8 +273,7 @@ function InquirySuccess({ coach, name, inquiryId }) {
 export default function CoachProfile() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { getCoach } = useCoaches();
-  const coach = getCoach(id);
+  const { coach, loading } = useCoachProfile(id);
 
   const { isSaved, toggle } = useFavorites();
   const { isAuthenticated } = useAuth();
@@ -298,6 +301,13 @@ export default function CoachProfile() {
   const [bookOpen, setBookOpen] = useState(false);
   const { rules: bookingRules } = useCoachRules(coach?.id);
   const canBook = Boolean(bookingRules?.enabled);
+
+  useProfileView(coach?.id);
+  const promoted = useFeaturedIds().has(String(coach?.id));
+
+  if (!coach && loading) {
+    return <p role="status" className="p-6 text-center text-slate-500">Loading profile...</p>;
+  }
 
   if (!coach) {
     return (
@@ -372,6 +382,7 @@ export default function CoachProfile() {
               <h1 className="truncate text-xl font-semibold text-slate-900">{coach.name}</h1>
               <BadgeCheck size={18} aria-label="Verified coach" className="shrink-0 text-brand" />
             </div>
+            {promoted && <FeaturedBadge className="mt-1" />}
             <p className="mt-0.5 text-lg font-semibold leading-snug text-slate-900">{coach.credentials}</p>
           </div>
         </div>
@@ -414,7 +425,21 @@ export default function CoachProfile() {
             <p className="text-sm text-slate-700">{credentialName || coach.credentials}</p>
           </div>
 
-          <VerifiedCredentials coachId={coach.id} showEmptyNote className="mt-3" />
+          {coach.verifiedCredentials ? (
+            <ul className="mt-3 space-y-2">
+              {coach.verifiedCredentials.map((c) => (
+                <li key={c.label} className="flex items-center gap-2 text-sm text-slate-700">
+                  <BadgeCheck size={16} className="text-brand" aria-hidden="true" />
+                  {c.label} verified
+                </li>
+              ))}
+              {!coach.verifiedCredentials.length && (
+                <li className="text-sm text-slate-500">No verified credentials yet.</li>
+              )}
+            </ul>
+          ) : (
+            <VerifiedCredentials coachId={coach.id} showEmptyNote className="mt-3" />
+          )}
         </section>
 
         <section aria-labelledby="specialties-title" className="mt-6">
@@ -504,6 +529,8 @@ export default function CoachProfile() {
                 </p>
               </div>
             </div>
+
+            <ChatButton coach={coach} className="mt-4" />
 
             {previous && !sent && (
               <Link

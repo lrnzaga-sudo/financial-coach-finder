@@ -4,6 +4,7 @@
 
 import { read, write, onExternalChange } from "../lib/storage.js";
 import { GUEST, getOwnerId, subscribe as subscribeSession } from "./session.js";
+import { track } from "./analyticsService.js";
 
 let all = read("inquiries", []); // flat list, each record carries its ownerId
 const listeners = new Set();
@@ -69,6 +70,7 @@ export function createInquiry({ coach, name, email, message }) {
     history: [{ event: "sent", at: now }],
   };
   commit([inquiry, ...all]);
+  track(coach.id, "inquiries");
   return inquiry;
 }
 

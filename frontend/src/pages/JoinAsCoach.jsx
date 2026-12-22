@@ -215,8 +215,9 @@ export default function JoinAsCoach() {
             <ShieldCheck size={20} aria-hidden="true" />
           </span>
           <p className="text-sm text-slate-600">
-            Listing is free. Every application is reviewed by hand before your profile appears in the
-            directory. Your email stays private and is never shown to clients.
+            Listing is free, with optional paid plans for analytics and featured placement. Every application is
+            reviewed by hand before your profile appears in the directory. Your email stays private and is never shown
+            to clients.
           </p>
         </div>
 
