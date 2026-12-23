@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Http\Resources\AdminCredentialResource;
+use App\Models\AdminAction;
 use App\Models\CoachCredential;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -67,6 +68,9 @@ class CredentialController extends Controller
     private function decide(Request $request, CoachCredential $credential, array $changes): JsonResponse
     {
         $credential->update($changes + ['reviewed_by' => $request->user()->id, 'reviewed_at' => now()]);
+
+        $action = ['verified' => 'credential.verified', 'rejected' => 'credential.rejected', 'pending' => 'credential.cleared'][$credential->status];
+        AdminAction::record($request->user(), $action, 'credential', $credential->id, $credential->decision_reason);
 
         return response()->json(['data' => new AdminCredentialResource($credential->load('coach:id,name,city'))]);
     }

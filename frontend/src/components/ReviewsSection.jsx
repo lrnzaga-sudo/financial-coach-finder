@@ -1,11 +1,84 @@
 import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { BadgeCheck, Lock } from "lucide-react";
+import { BadgeCheck, Flag, Lock } from "lucide-react";
 import { useCoachReviews } from "../hooks/useCoachReviews.js";
 import { loginPath } from "../lib/nav.js";
+import { useAuth } from "../hooks/useAuth.js";
+import { apiEnabled, isRemoteId } from "../services/apiClient.js";
+import { reportReview } from "../services/moderationApi.js";
 import { formatDate } from "../lib/format.js";
 import { REVIEW_MAX } from "../services/reviewsService.js";
 import { Stars, StarInput } from "./StarRating.jsx";
+
+const REPORT_REASONS = [
+  ["inappropriate", "Inappropriate"],
+  ["fake", "Fake or not a real client"],
+  ["misleading", "Misleading"],
+  ["harassment", "Harassment"],
+  ["spam", "Spam"],
+  ["other", "Something else"],
+];
+
+/** Lets a signed-in client flag someone else's review for the admins. */
+function ReportReview({ reviewId }) {
+  const [open, setOpen] = useState(false);
+  const [reason, setReason] = useState("inappropriate");
+  const [details, setDetails] = useState("");
+  const [status, setStatus] = useState({ busy: false, done: false, error: "" });
+
+  const submit = async (e) => {
+    e.preventDefault();
+    setStatus({ busy: true, done: false, error: "" });
+    try {
+      await reportReview(reviewId, { reason, details: details.trim() });
+      setStatus({ busy: false, done: true, error: "" });
+    } catch (err) {
+      setStatus({ busy: false, done: false, error: err.message });
+    }
+  };
+
+  if (status.done) return <p className="mt-1 text-sm text-slate-500">Thanks. We'll take a look.</p>;
+
+  if (!open) {
+    return (
+      <button type="button" onClick={() => setOpen(true)} className="mt-1 inline-flex min-h-[44px] items-center gap-1 px-2 text-sm font-semibold text-slate-500">
+        <Flag size={14} aria-hidden="true" />
+        Report
+      </button>
+    );
+  }
+
+  return (
+    <form onSubmit={submit} className="mt-2 space-y-2 rounded-xl bg-lavender p-3">
+      <label className="block text-sm font-medium text-slate-700" htmlFor={`report-reason-${reviewId}`}>
+        Why are you reporting this review?
+      </label>
+      <select id={`report-reason-${reviewId}`} value={reason} onChange={(e) => setReason(e.target.value)} className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm">
+        {REPORT_REASONS.map(([value, label]) => (
+          <option key={value} value={value}>{label}</option>
+        ))}
+      </select>
+      <textarea
+        rows={2}
+        maxLength={500}
+        value={details}
+        onChange={(e) => setDetails(e.target.value)}
+        placeholder="Add details (optional)"
+        aria-label="Report details"
+        className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm"
+      />
+      {status.error && <p role="alert" className="text-sm text-rose-600">{status.error}</p>}
+      <div className="flex gap-2">
+        <button type="submit" disabled={status.busy} className="h-11 flex-1 rounded-full bg-brand text-sm font-semibold text-white">
+          {status.busy ? "Sending..." : "Send report"}
+        </button>
+        <button type="button" onClick={() => setOpen(false)} className="h-11 rounded-full border border-slate-300 px-4 text-sm font-semibold text-slate-700">
+          Cancel
+        </button>
+      </div>
+    </form>
+  );
+}
 
 function ReviewForm({ existing, submit, onDone }) {
   const [rating, setRating] = useState(existing?.rating ?? 0);
@@ -128,6 +201,8 @@ export default function ReviewsSection({ coachId }) {
   const { reviews, count, average, distribution, myReview, eligibility, canReview, submit, remove } =
     useCoachReviews(coachId);
   const [editing, setEditing] = useState(false);
+  const { isAuthenticated } = useAuth();
+  const canReport = apiEnabled && isRemoteId(coachId) && isAuthenticated;
 
   return (
     <section aria-labelledby="reviews-title" className="mt-6">
@@ -188,6 +263,7 @@ export default function ReviewsSection({ coachId }) {
                 </span>
               </div>
               <p className="mt-2 whitespace-pre-line text-sm text-slate-700">{r.text}</p>
+              {canReport && myReview?.id !== r.id && <ReportReview reviewId={r.id} />}
               {myReview?.id === r.id && !editing && (
                 <div className="mt-1 flex gap-2">
                   <button

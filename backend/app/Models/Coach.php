@@ -38,6 +38,7 @@ class Coach extends Model
         'offers_remote' => 'boolean',
         'offers_in_person' => 'boolean',
         'featured_until' => 'datetime',
+        'suspended_at' => 'datetime',
     ];
 
     protected static function booted(): void

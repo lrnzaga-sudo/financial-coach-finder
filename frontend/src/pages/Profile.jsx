@@ -158,7 +158,7 @@ export default function Profile() {
   if (!isAuthenticated) {
     return (
       <div className="min-h-dvh pb-32">
-        <PageHeader title="Profile" showBack={false} />
+        <PageHeader title="Profile" showBack={false} showMenu />
         <main className="space-y-4 px-5 pt-2">
           <section className="rounded-3xl bg-white p-6 text-center shadow-sm">
             <h2 className="text-xl font-semibold text-slate-900">Your account</h2>
@@ -197,7 +197,7 @@ export default function Profile() {
 
   return (
     <div className="min-h-dvh pb-32">
-      <PageHeader title="Profile" showBack={false} />
+      <PageHeader title="Profile" showBack={false} showMenu />
 
       <main className="space-y-4 px-5 pt-2">
         <section className="flex items-center gap-4 rounded-2xl bg-white p-4 shadow-sm">

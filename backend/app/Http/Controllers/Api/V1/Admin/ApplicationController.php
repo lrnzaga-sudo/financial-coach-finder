@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Http\Resources\CoachApplicationResource;
+use App\Models\AdminAction;
 use App\Models\Coach;
 use App\Models\CoachApplication;
 use App\Models\CoachCredential;
@@ -75,6 +76,8 @@ class ApplicationController extends Controller
             ]);
         });
 
+        AdminAction::record($request->user(), 'application.approved', 'application', $application->id);
+
         return response()->json(['data' => new CoachApplicationResource($application->fresh())]);
     }
 
@@ -90,14 +93,18 @@ class ApplicationController extends Controller
             'reviewed_at' => now(),
         ]);
 
+        AdminAction::record($request->user(), 'application.rejected', 'application', $application->id, $data['reason']);
+
         return response()->json(['data' => new CoachApplicationResource($application)]);
     }
 
-    public function reopen(CoachApplication $application): JsonResponse
+    public function reopen(Request $request, CoachApplication $application): JsonResponse
     {
         abort_unless($application->status === CoachApplication::REJECTED, 409, 'Only rejected applications can be reopened.');
 
         $application->update(['status' => CoachApplication::PENDING, 'decision_reason' => null, 'reviewed_by' => null, 'reviewed_at' => null]);
+
+        AdminAction::record($request->user(), 'application.reopened', 'application', $application->id);
 
         return response()->json(['data' => new CoachApplicationResource($application)]);
     }
