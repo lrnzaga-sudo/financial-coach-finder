@@ -1,8 +1,9 @@
 import { useNavigate } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
+import MenuButton from "./MenuButton.jsx";
 
-/** Sticky page header. Tab pages (Saved, Profile) hide the back button. */
-export default function PageHeader({ title, subtitle, fallback = "/", showBack = true, right = null }) {
+/** Sticky page header. Tab pages (Saved, Profile) hide the back button. Pass showMenu for the hamburger menu. */
+export default function PageHeader({ title, subtitle, fallback = "/", showBack = true, right = null, showMenu = false }) {
   const navigate = useNavigate();
 
   const goBack = () => {
@@ -31,6 +32,7 @@ export default function PageHeader({ title, subtitle, fallback = "/", showBack =
         )}
       </div>
       {right}
+      {showMenu && <MenuButton />}
     </header>
   );
 }

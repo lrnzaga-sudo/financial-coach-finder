@@ -2,6 +2,8 @@ import { History } from "lucide-react";
 import AdminLayout from "../components/admin/AdminLayout.jsx";
 import EmptyState from "../components/EmptyState.jsx";
 import { useAuditLog } from "../hooks/useAuditLog.js";
+import { useAdminActivity } from "../hooks/useAdminApi.js";
+import { apiEnabled } from "../services/apiClient.js";
 import { formatDateTime } from "../lib/format.js";
 
 const ACTIONS = {
@@ -11,10 +13,18 @@ const ACTIONS = {
   "credential.verified": "Verified credential",
   "credential.rejected": "Rejected credential",
   "credential.cleared": "Cleared credential check",
+  "review.hide": "Hid review",
+  "review.restore": "Restored review",
+  "coach.suspend": "Suspended coach",
+  "coach.reinstate": "Reinstated coach",
+  "report.resolve": "Resolved report",
+  "report.dismiss": "Dismissed report",
 };
 
 export default function AdminActivity() {
-  const entries = useAuditLog();
+  const local = useAuditLog();
+  const remote = useAdminActivity();
+  const entries = apiEnabled ? remote : local;
 
   return (
     <AdminLayout title="Activity" subtitle="Every admin decision, newest first.">

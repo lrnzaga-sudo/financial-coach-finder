@@ -10,6 +10,7 @@ import SkeletonCard from "../components/SkeletonCard.jsx";
 import EmptyState from "../components/EmptyState.jsx";
 import FilterSheet from "../components/FilterSheet.jsx";
 import BottomTabBar from "../components/BottomTabBar.jsx";
+import MenuButton from "../components/MenuButton.jsx";
 import CoachBanner from "../components/CoachBanner.jsx";
 import SiteFooter from "../components/SiteFooter.jsx";
 import { useCoaches } from "../hooks/useCoaches.js";
@@ -102,12 +103,15 @@ export default function Directory() {
           <ArrowLeft size={20} aria-hidden="true" />
         </button>
         <h1 className="text-lg font-semibold">Find your coach</h1>
-        <Link
-          to="/join"
-          className="inline-flex h-11 items-center rounded-full border border-brand-deep/30 px-4 text-sm font-semibold text-brand-deep active:scale-95"
-        >
-          For Coaches
-        </Link>
+        <div className="flex items-center gap-2">
+          <Link
+            to="/join"
+            className="hidden min-[400px]:inline-flex h-11 items-center rounded-full border border-brand-deep/30 px-4 text-sm font-semibold text-brand-deep active:scale-95"
+          >
+            For Coaches
+          </Link>
+          <MenuButton />
+        </div>
       </header>
 
       {/* Sticky search + chips */}

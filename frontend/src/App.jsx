@@ -19,6 +19,9 @@ import AdminCredentials from "./pages/AdminCredentials.jsx";
 import RequireAdmin from "./components/RequireAdmin.jsx";
 import AdminHome from "./pages/AdminHome.jsx";
 import AdminActivity from "./pages/AdminActivity.jsx";
+import AdminReports from "./pages/AdminReports.jsx";
+import AdminReviews from "./pages/AdminReviews.jsx";
+import AdminCoaches from "./pages/AdminCoaches.jsx";
 import Bookings from "./pages/Bookings.jsx";
 import ReminderCenter from "./components/booking/ReminderCenter.jsx";
 import AdminOutbox from "./pages/AdminOutbox.jsx";
@@ -50,6 +53,9 @@ export default function App() {
         <Route path="/admin/applications" element={<RequireAdmin><AdminApplications /></RequireAdmin>} />
         <Route path="/admin/credentials" element={<RequireAdmin><AdminCredentials /></RequireAdmin>} />
         <Route path="/admin/activity" element={<RequireAdmin><AdminActivity /></RequireAdmin>} />
+        <Route path="/admin/reports" element={<RequireAdmin><AdminReports /></RequireAdmin>} />
+        <Route path="/admin/reviews" element={<RequireAdmin><AdminReviews /></RequireAdmin>} />
+        <Route path="/admin/coaches" element={<RequireAdmin><AdminCoaches /></RequireAdmin>} />
         <Route path="/bookings" element={<RequireAuth><Bookings /></RequireAuth>} />
         <Route path="/admin/outbox" element={<RequireAdmin><AdminOutbox /></RequireAdmin>} />
         <Route path="/messages" element={<RequireAuth><Messages /></RequireAuth>} />

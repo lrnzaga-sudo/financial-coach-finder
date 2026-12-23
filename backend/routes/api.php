@@ -2,12 +2,17 @@
 
 use App\Http\Controllers\Api\V1\CoachController;
 use App\Http\Controllers\Api\V1\Admin\ApplicationController as AdminApplicationController;
+use App\Http\Controllers\Api\V1\Admin\CoachController as AdminCoachController;
 use App\Http\Controllers\Api\V1\Admin\CredentialController as AdminCredentialController;
+use App\Http\Controllers\Api\V1\Admin\OverviewController as AdminOverviewController;
+use App\Http\Controllers\Api\V1\Admin\ReportController as AdminReportController;
+use App\Http\Controllers\Api\V1\Admin\ReviewController as AdminReviewController;
 use App\Http\Controllers\Api\V1\ApplicationController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\FavoriteController;
 use App\Http\Controllers\Api\V1\InquiryController;
 use App\Http\Controllers\Api\V1\MyInquiryController;
+use App\Http\Controllers\Api\V1\ReportController;
 use App\Http\Controllers\Api\V1\ReviewController;
 use App\Http\Middleware\EnsureAdmin;
 use App\Http\Controllers\Api\V1\LandingController;
@@ -15,42 +20,47 @@ use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function () {
     Route::get('landing', [LandingController::class, 'show'])
-        ->middleware('throttle:60,1')
+        ->middleware('throttle:60,1,landing')
         ->name('api.v1.landing');
 
     Route::get('coaches', [CoachController::class, 'index'])
-        ->middleware('throttle:120,1')
+        ->middleware('throttle:120,1,directory')
         ->name('api.v1.coaches.index');
 
     Route::get('coaches/filters', [CoachController::class, 'filters'])
-        ->middleware('throttle:60,1')
+        ->middleware('throttle:60,1,filters')
         ->name('api.v1.coaches.filters');
 
     Route::get('coaches/{id}', [CoachController::class, 'show'])
         ->whereNumber('id')
-        ->middleware('throttle:120,1')
+        ->middleware('throttle:120,1,coach-show')
         ->name('api.v1.coaches.show');
 
     Route::post('coaches/{id}/inquiries', [InquiryController::class, 'store'])
         ->whereNumber('id')
-        ->middleware('throttle:5,10')
+        ->middleware('throttle:5,10,inquiries')
         ->name('api.v1.coaches.inquiries.store');
 
     Route::get('coaches/{id}/reviews', [ReviewController::class, 'index'])
         ->whereNumber('id')
-        ->middleware('throttle:60,1');
+        ->middleware('throttle:60,1,reviews-list');
 
     Route::post('applications', [ApplicationController::class, 'store'])
-        ->middleware('throttle:3,60')
+        ->middleware('throttle:3,60,applications')
         ->name('api.v1.applications.store');
 
-    Route::post('auth/login', [AuthController::class, 'login'])->middleware('throttle:5,1');
-    Route::post('auth/register', [AuthController::class, 'register'])->middleware('throttle:5,10');
+    Route::post('auth/login', [AuthController::class, 'login'])->middleware('throttle:5,1,login');
+    Route::post('auth/register', [AuthController::class, 'register'])->middleware('throttle:5,10,register');
 
-    Route::middleware(['auth:sanctum', 'throttle:120,1'])->group(function () {
+    Route::middleware(['auth:sanctum', 'throttle:120,1,client'])->group(function () {
         Route::post('auth/logout', [AuthController::class, 'logout']);
 
-        Route::middleware('throttle:20,1')->prefix('coaches/{id}/review')->whereNumber('id')->group(function () {
+        Route::middleware('throttle:5,60,reports')->whereNumber('id')->group(function () {
+            Route::post('coaches/{id}/reports', [ReportController::class, 'storeForCoach']);
+            Route::post('reviews/{id}/reports', [ReportController::class, 'storeForReview']);
+        });
+
+        Route::middleware('throttle:20,1,review-write')->prefix('coaches/{id}/review')->whereNumber('id')->group(function () {
             Route::get('/', [ReviewController::class, 'show']);
             Route::put('/', [ReviewController::class, 'upsert']);
             Route::delete('/', [ReviewController::class, 'destroy']);
@@ -71,13 +81,28 @@ Route::prefix('v1')->group(function () {
         });
     });
 
-    Route::middleware(['auth:sanctum', EnsureAdmin::class, 'throttle:120,1'])->group(function () {
+    Route::middleware(['auth:sanctum', EnsureAdmin::class, 'throttle:120,1,admin'])->group(function () {
         Route::prefix('admin/credentials')->group(function () {
             Route::get('/', [AdminCredentialController::class, 'index']);
             Route::post('{credential}/verify', [AdminCredentialController::class, 'verify']);
             Route::post('{credential}/reject', [AdminCredentialController::class, 'reject']);
             Route::post('{credential}/reset', [AdminCredentialController::class, 'reset']);
         });
+
+        Route::get('admin/overview', [AdminOverviewController::class, 'overview']);
+        Route::get('admin/activity', [AdminOverviewController::class, 'activity']);
+
+        Route::get('admin/reports', [AdminReportController::class, 'index']);
+        Route::post('admin/reports/{report}/resolve', [AdminReportController::class, 'resolve']);
+        Route::post('admin/reports/{report}/dismiss', [AdminReportController::class, 'dismiss']);
+
+        Route::get('admin/reviews', [AdminReviewController::class, 'index']);
+        Route::post('admin/reviews/{review}/hide', [AdminReviewController::class, 'hide']);
+        Route::post('admin/reviews/{review}/restore', [AdminReviewController::class, 'restore']);
+
+        Route::get('admin/coaches', [AdminCoachController::class, 'index']);
+        Route::post('admin/coaches/{coach}/suspend', [AdminCoachController::class, 'suspend']);
+        Route::post('admin/coaches/{coach}/reinstate', [AdminCoachController::class, 'reinstate']);
 
         Route::prefix('admin/applications')->group(function () {
             Route::get('/', [AdminApplicationController::class, 'index']);

@@ -9,9 +9,19 @@ class Review extends Model
 {
     public const PUBLISHED = 'published';
 
-    protected $fillable = ['coach_id', 'user_id', 'inquiry_id', 'rating', 'body', 'status'];
+    public const HIDDEN = 'hidden';
 
-    protected $casts = ['rating' => 'integer'];
+    protected $fillable = [
+        'coach_id', 'user_id', 'inquiry_id', 'rating', 'body', 'status',
+        'moderation_reason', 'moderated_by', 'moderated_at',
+    ];
+
+    protected $casts = ['rating' => 'integer', 'moderated_at' => 'datetime'];
+
+    public function coach(): BelongsTo
+    {
+        return $this->belongsTo(Coach::class);
+    }
 
     public function user(): BelongsTo
     {

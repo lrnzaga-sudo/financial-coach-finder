@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   Menu,
@@ -15,6 +15,7 @@ import CoachCard from "../components/CoachCard.jsx";
 import BottomTabBar from "../components/BottomTabBar.jsx";
 import CoachBanner from "../components/CoachBanner.jsx";
 import SiteFooter from "../components/SiteFooter.jsx";
+import SideMenu from "../components/SideMenu.jsx";
 import { useFavorites } from "../hooks/useFavorites.js";
 import { useCoaches } from "../hooks/useCoaches.js";
 import { useFeaturedIds } from "../hooks/useSubscription.js";
@@ -26,6 +27,8 @@ const ICONS = { ShieldCheck, Receipt, MessageCircle, CalendarClock };
 export default function Landing() {
   const navigate = useNavigate();
   const [query, setQuery] = useState("");
+  const [menuOpen, setMenuOpen] = useState(false);
+  const closeMenu = useCallback(() => setMenuOpen(false), []);
   const { isSaved, toggle: toggleSave } = useFavorites();
   const { landing } = useLanding();
   const { hero, valueProps, stats, steps, topics, closingCta, disclaimer } = landing;
@@ -60,12 +63,18 @@ export default function Landing() {
           <button
             type="button"
             aria-label="Open menu"
+            aria-haspopup="dialog"
+            aria-expanded={menuOpen}
+            aria-controls="side-menu"
+            onClick={() => setMenuOpen(true)}
             className="flex h-11 w-11 items-center justify-center rounded-full bg-white shadow-sm active:scale-95"
           >
             <Menu size={20} aria-hidden="true" />
           </button>
         </div>
       </header>
+
+      <SideMenu open={menuOpen} onClose={closeMenu} />
 
       <main>
         {/* Hero */}

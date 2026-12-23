@@ -68,6 +68,7 @@ export default function Saved() {
   return (
     <div className="min-h-dvh pb-32">
       <PageHeader
+        showMenu
         title="Saved coaches"
         subtitle={`${count} ${count === 1 ? "coach" : "coaches"}`}
         showBack={false}
