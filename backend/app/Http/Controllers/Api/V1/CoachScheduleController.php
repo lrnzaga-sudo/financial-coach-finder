@@ -45,6 +45,21 @@ class CoachScheduleController extends Controller
         return response()->json(['data' => BookingResource::collection($items)]);
     }
 
+    /** Refunds the coach owes or has sent, with totals. Payment itself happens outside the platform. */
+    public function refunds(Request $request): JsonResponse
+    {
+        $query = Booking::where('coach_id', $this->coach($request)->id)->whereIn('refund_status', ['owed', 'refunded']);
+        $items = (clone $query)->with('coach:id,name,photo_url', 'client:id,name')->orderByDesc('cancelled_at')->limit(200)->get();
+
+        return response()->json([
+            'data' => BookingResource::collection($items),
+            'totals' => [
+                'owed' => round((float) (clone $query)->where('refund_status', 'owed')->sum('refund_amount'), 2),
+                'refunded' => round((float) (clone $query)->where('refund_status', 'refunded')->sum('refund_amount'), 2),
+            ],
+        ]);
+    }
+
     public function cancel(Request $request, int $id): JsonResponse
     {
         $data = $request->validate(['reason' => ['required', 'string', 'min:5', 'max:500']]);

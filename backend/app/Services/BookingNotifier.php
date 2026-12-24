@@ -11,6 +11,9 @@ use Throwable;
 /** Emails about bookings. A mail failure is logged and never blocks the booking itself. */
 class BookingNotifier
 {
+    /** The last email error, so commands and tests can show why a send failed. */
+    public static ?string $lastError = null;
+
     public static function confirmed(Booking $b): void
     {
         $b->loadMissing('coach', 'client');
@@ -59,15 +62,42 @@ class BookingNotifier
         return '$'.(floor($n) == $n ? (int) $n : number_format($n, 2));
     }
 
-    private static function send(?string $to, string $heading, array $lines): void
+    /** Reminder for one person. Returns false when the email could not be sent, so the scheduler can retry. */
+    public static function reminder(Booking $b, string $kind, string $role, string $to): bool
+    {
+        $b->loadMissing('coach', 'client');
+        $in = $kind === '24h' ? 'about 24 hours' : 'about an hour';
+        $tz = $role === 'client' ? $b->client_timezone : $b->coach_timezone;
+        $other = $role === 'client' ? $b->coach->name : ($b->client?->name ?? 'your client');
+
+        $lines = ["Your {$b->duration_min}-minute session with {$other} starts in {$in}.", 'When: '.self::when($b, $tz)];
+
+        if ($role === 'client') {
+            $freeUntil = $b->starts_at->copy()->subHours($b->free_cancel_hours);
+            $lines[] = now()->lt($freeUntil)
+                ? 'You can still cancel for free until '.$freeUntil->setTimezone($tz)->format('D, M j g:i A T').'.'
+                : PolicyService::summary($b->free_cancel_hours, $b->late_refund_percent);
+        } elseif ($b->note) {
+            $lines[] = "Note from the client: {$b->note}";
+        }
+
+        return self::send($to, $kind === '24h' ? 'Reminder: your session is tomorrow' : 'Reminder: your session starts soon', $lines);
+    }
+
+    private static function send(?string $to, string $heading, array $lines): bool
     {
         if (! $to) {
-            return;
+            return false;
         }
         try {
             Mail::to($to)->send(new BookingMail($heading, array_values(array_filter($lines))));
+
+            return true;
         } catch (Throwable $e) {
+            self::$lastError = get_class($e).': '.$e->getMessage();
             Log::error('Booking email failed', ['to' => $to, 'error' => $e->getMessage()]);
+
+            return false;
         }
     }
 }

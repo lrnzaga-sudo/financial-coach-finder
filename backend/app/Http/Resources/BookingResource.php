@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Services\PolicyService;
 use App\Services\SlotGenerator;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
@@ -28,7 +29,11 @@ class BookingResource extends JsonResource
             'clientTimezone' => $this->client_timezone,
             'note' => $this->note ?? '',
             'price' => $this->price,
-            'policy' => ['freeCancelHours' => $this->free_cancel_hours, 'lateRefundPercent' => $this->late_refund_percent],
+            'policy' => [
+                'freeCancelHours' => $this->free_cancel_hours,
+                'lateRefundPercent' => $this->late_refund_percent,
+                'summary' => PolicyService::summary($this->free_cancel_hours, $this->late_refund_percent),
+            ],
             'status' => $this->status,
             'createdAt' => $this->created_at->toIso8601String(),
             'cancelledAt' => $this->cancelled_at?->toIso8601String(),
@@ -42,4 +47,4 @@ class BookingResource extends JsonResource
             ] : null,
         ];
     }
-}
+}   

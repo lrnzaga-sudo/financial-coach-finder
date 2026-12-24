@@ -7,6 +7,7 @@ use App\Http\Resources\BookingResource;
 use App\Models\Booking;
 use App\Models\Coach;
 use App\Services\BookingNotifier;
+use App\Services\PolicyService;
 use App\Services\SlotGenerator;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -39,7 +40,7 @@ class BookingController extends Controller
 
         try {
             $booking = DB::transaction(function () use ($coach, $rules, $user, $start, $data, $unavailable) {
-                $now = CarbonImmutable::now('UTC');
+                $now = now('UTC')->toImmutable();
 
                 $booked = Booking::where(['coach_id' => $coach->id, 'status' => Booking::CONFIRMED])
                     ->where('ends_at', '>', $now)->lockForUpdate()->get(['starts_at', 'ends_at'])
@@ -96,10 +97,31 @@ class BookingController extends Controller
         return response()->json(['data' => new BookingResource(self::cancelBooking($booking, 'client', null))]);
     }
 
+    /** What would the client get back if they cancelled right now? Lets the app show the refund before they confirm. */
+    public function cancelPreview(Request $request, int $id): JsonResponse
+    {
+        $booking = Booking::where('client_id', $request->user()->id)->findOrFail($id);
+        $now = now('UTC')->toImmutable();
+        abort_unless($booking->status === Booking::CONFIRMED, 409, 'This booking is already cancelled.');
+        abort_if($booking->starts_at->lte($now), 409, 'This session has already started.');
+
+        [$percent, $amount] = $booking->refundOutcome('client', $now);
+        $hoursLeft = $now->diffInMinutes($booking->starts_at, false) / 60;
+
+        return response()->json(['data' => [
+            'isFree' => $hoursLeft >= $booking->free_cancel_hours,
+            'refundPercent' => $percent,
+            'refundAmount' => $amount,
+            'hoursLeft' => round($hoursLeft, 1),
+            'freeUntil' => SlotGenerator::iso(CarbonImmutable::instance($booking->starts_at)->subHours($booking->free_cancel_hours)),
+            'summary' => PolicyService::summary($booking->free_cancel_hours, $booking->late_refund_percent),
+        ]]);
+    }
+
     /** Shared by the client and coach endpoints. Refunds are only tracked: payment happens outside the platform. */
     public static function cancelBooking(Booking $booking, string $by, ?string $reason): Booking
     {
-        $now = CarbonImmutable::now('UTC');
+        $now = now('UTC')->toImmutable();
         abort_unless($booking->status === Booking::CONFIRMED, 409, 'This booking is already cancelled.');
         abort_if($booking->starts_at->lte($now), 409, 'This session has already started.');
 

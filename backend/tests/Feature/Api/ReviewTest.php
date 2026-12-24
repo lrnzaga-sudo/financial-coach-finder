@@ -12,6 +12,13 @@ class ReviewTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        // Don't let a local REVIEW_MIN_HOURS in .env change what these tests expect.
+        config(['reviews.min_hours_after_contact' => 24]);
+    }
+
     private function contact(User $user, Coach $coach, int $daysAgo): void
     {
         $inquiry = Inquiry::create([

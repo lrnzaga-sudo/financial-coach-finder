@@ -19,7 +19,7 @@ class SlotGenerator
             return [];
         }
 
-        $now ??= CarbonImmutable::now('UTC');
+        $now ??= now('UTC')->toImmutable();
         $tz = new DateTimeZone($rules->timezone);
         $earliest = $now->addHours($rules->notice_hours);
         $latest = $now->addDays($rules->horizon_days);

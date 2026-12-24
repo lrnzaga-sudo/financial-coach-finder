@@ -19,6 +19,8 @@ class BookingTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        // The app stores and compares times in UTC, so the test must not depend on the machine's time zone.
+        date_default_timezone_set('UTC');
         $this->travelTo(Carbon::parse('2026-12-23 12:00:00', 'UTC')); // 07:00 in New York
 
         $this->coachUser = User::factory()->create();
