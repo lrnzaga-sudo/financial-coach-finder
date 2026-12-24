@@ -3,7 +3,9 @@
 namespace App\Http\Controllers\Api\V1\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\AdminAction;
 use App\Models\Coach;
+use App\Models\User;
 use App\Services\Moderation;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -14,7 +16,7 @@ class CoachController extends Controller
     {
         $data = $request->validate(['status' => ['nullable', 'in:pending,approved,suspended'], 'q' => ['nullable', 'string', 'max:100']]);
 
-        $page = Coach::query()
+        $page = Coach::query()->with('user:id,email')
             ->when($data['status'] ?? null, fn ($q, $s) => $q->where('status', $s))
             ->when($data['q'] ?? null, fn ($q, $term) => $q->where('name', 'like', '%'.addcslashes($term, '%_\\').'%'))
             ->orderBy('name')
@@ -46,6 +48,23 @@ class CoachController extends Controller
         return response()->json(['data' => $this->present($coach->fresh())]);
     }
 
+    /** Lets a user account manage this coach's schedule. Done by hand so an unverified email can't claim a profile. */
+    public function linkUser(Request $request, Coach $coach): JsonResponse
+    {
+        $data = $request->validate(['email' => ['required', 'email', 'exists:users,email']]);
+        $user = User::where('email', $data['email'])->firstOrFail();
+
+        if (Coach::where('user_id', $user->id)->where('id', '!=', $coach->id)->exists()) {
+            abort(422, 'That account already manages another coach.');
+        }
+
+        $coach->user_id = $user->id;
+        $coach->save();
+        AdminAction::record($request->user(), 'coach.link_user', 'coach', $coach->id, $user->email);
+
+        return response()->json(['data' => $this->present($coach->load('user:id,email'))]);
+    }
+
     private function present(Coach $c): array
     {
         return [
@@ -54,6 +73,7 @@ class CoachController extends Controller
             'email' => $c->email,
             'city' => $c->city,
             'status' => $c->status,
+            'linkedUserEmail' => $c->user?->email,
             'rating' => $c->rating,
             'reviewCount' => $c->review_count,
             'suspensionReason' => $c->suspension_reason,

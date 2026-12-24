@@ -69,6 +69,21 @@ class Coach extends Model
         return $this->hasMany(Inquiry::class);
     }
 
+    public function user(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    public function availability(): \Illuminate\Database\Eloquent\Relations\HasOne
+    {
+        return $this->hasOne(CoachAvailability::class);
+    }
+
+    public function bookings(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(Booking::class);
+    }
+
     public function verifiedCredentials(): \Illuminate\Database\Eloquent\Relations\HasMany
     {
         return $this->hasMany(CoachCredential::class)

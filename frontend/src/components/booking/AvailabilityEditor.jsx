@@ -33,7 +33,7 @@ const clone = (r) => ({
 const timeInput =
   "h-11 min-w-0 flex-1 rounded-xl border border-transparent bg-lavender px-3 text-base text-slate-900 focus:border-brand focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand/30";
 
-export default function AvailabilityEditor({ coachId }) {
+function AvailabilityEditorForm({ coachId }) {
   const { rules, save } = useCoachRules(coachId);
   const [draft, setDraft] = useState(() => clone(rules ?? blank()));
   const [errors, setErrors] = useState({});
@@ -69,10 +69,10 @@ export default function AvailabilityEditor({ coachId }) {
     setDayOff("");
   };
 
-  const submit = (e) => {
+  const submit = async (e) => {
     e.preventDefault();
     try {
-      save(draft);
+      await save(draft);
       setErrors({});
       setSaved(true);
     } catch (err) {
@@ -334,4 +334,11 @@ export default function AvailabilityEditor({ coachId }) {
       </button>
     </form>
   );
+}
+
+/** Waits for the coach's saved hours (from the backend) before showing the form. */
+export default function AvailabilityEditor(props) {
+  const { loaded } = useCoachRules(props.coachId);
+  if (!loaded) return <p role="status" className="p-6 text-center text-sm text-slate-500">Loading your hours...</p>;
+  return <AvailabilityEditorForm {...props} />;
 }
