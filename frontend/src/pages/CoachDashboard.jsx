@@ -466,8 +466,9 @@ export default function CoachDashboard() {
   const dash = useCoachDashboard();
   const [tab, setTab] = useState("leads");
   const [chatId, setChatId] = useState(null);
-  const { unreadTotal: unreadMessages } = useCoachConversations(DEMO_COACH_ID);
   const { user } = useAuth();
+  const chatCoachId = apiEnabled && user?.coachId ? user.coachId : DEMO_COACH_ID;
+  const { unreadTotal: unreadMessages } = useCoachConversations(chatCoachId);
 
   if (!dash.session) return <CoachGate onSignIn={dash.signIn} />;
 
@@ -540,7 +541,7 @@ export default function CoachDashboard() {
         {tab === "leads" ? (
           <LeadsTab dash={dash} />
         ) : tab === "messages" ? (
-          <CoachMessages coachId={DEMO_COACH_ID} openId={chatId} onOpen={setChatId} />
+          <CoachMessages coachId={chatCoachId} openId={chatId} onOpen={setChatId} />
         ) : tab === "schedule" ? (
           apiEnabled && !user?.coachId ? (
             <p className="rounded-2xl bg-white p-4 text-sm text-slate-600 shadow-sm">

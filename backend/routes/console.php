@@ -9,3 +9,10 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 Schedule::command('bookings:send-reminders')->everyFiveMinutes()->withoutOverlapping();
+
+// Renews, downgrades or ends plans even if the coach never signs in.
+Artisan::command('subscriptions:settle', function (\App\Services\Subscriptions $subs) {
+    \App\Models\Coach::whereIn('id', \Illuminate\Support\Facades\DB::table('subscriptions')->select('coach_id'))
+        ->each(fn ($coach) => $subs->settle($coach));
+});
+Schedule::command('subscriptions:settle')->everyFiveMinutes()->withoutOverlapping();

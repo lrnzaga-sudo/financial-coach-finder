@@ -9,6 +9,7 @@ export default function MessageThread({ conversation, messages, viewer, unread, 
   const bottomRef = useRef(null);
   const [text, setText] = useState("");
   const [error, setError] = useState("");
+  const [sending, setSending] = useState(false);
   const other = viewer === "client" ? conversation.coachName : conversation.clientName;
 
   useEffect(() => {
@@ -19,14 +20,18 @@ export default function MessageThread({ conversation, messages, viewer, unread, 
     bottomRef.current?.scrollIntoView({ block: "end" });
   }, [messages.length]);
 
-  const submit = (e) => {
+  const submit = async (e) => {
     e.preventDefault();
+    if (sending || !text.trim()) return;
+    setSending(true);
     try {
-      onSend(text);
+      await onSend(text);
       setText("");
       setError("");
     } catch (err) {
       setError(err.message);
+    } finally {
+      setSending(false);
     }
   };
 
@@ -96,7 +101,7 @@ export default function MessageThread({ conversation, messages, viewer, unread, 
           />
           <button
             type="submit"
-            disabled={!text.trim()}
+            disabled={sending || !text.trim()}
             aria-label="Send message"
             className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-brand text-white shadow-lg shadow-brand/30 transition active:scale-95 disabled:opacity-50"
           >

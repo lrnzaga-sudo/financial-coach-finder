@@ -16,10 +16,13 @@ export default function ChatButton({ coach, className = "" }) {
   const existing = conversations.find((c) => String(c.coachId) === String(coach.id));
   const first = coach.name.split(" ")[0];
 
-  const open = () => {
+  const open = async () => {
     if (!isAuthenticated) return navigate(loginPath(`/coaches/${coach.id}`));
     try {
-      navigate(`/messages/${openConversationAsClient(coach).id}`);
+      setError("");
+      const conversation = await openConversationAsClient(coach);
+      if (!conversation?.id) throw new Error("Couldn't open the chat.");
+      navigate(`/messages/${conversation.id}`);
     } catch (err) {
       setError(err.message);
     }
