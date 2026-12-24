@@ -7,6 +7,7 @@ import { getSessionUserId } from "./session.js";
 import { getSnapshot as getAuth } from "./authService.js";
 import { getBookings } from "./bookingsService.js";
 import { queueEmail } from "./notificationsService.js";
+import { api, apiEnabled, isRemoteId } from "./apiClient.js";
 
 export const MESSAGE_MAX = 2000;
 const RATE = { count: 10, windowMs: 60000 };
@@ -84,6 +85,9 @@ function ensure({ coachId, coachName, coachPhoto, clientId, clientName }) {
 export function openConversationAsClient(coach) {
   const user = getAuth().user;
   if (!user || !getSessionUserId()) throw fail("Log in to send messages.");
+  if (apiEnabled && isRemoteId(coach.id)) {
+    return api("/conversations", { method: "POST", body: { coachId: Number(coach.id) } }).then((res) => res.data);
+  }
   return ensure({
     coachId: coach.id,
     coachName: coach.name,

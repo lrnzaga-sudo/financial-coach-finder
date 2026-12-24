@@ -10,8 +10,11 @@ use App\Http\Controllers\Api\V1\Admin\ReviewController as AdminReviewController;
 use App\Http\Controllers\Api\V1\ApplicationController;
 use App\Http\Controllers\Api\V1\AvailabilityController;
 use App\Http\Controllers\Api\V1\BookingController;
+use App\Http\Controllers\Api\V1\ConversationController;
 use App\Http\Controllers\Api\V1\CoachScheduleController;
+use App\Http\Controllers\Api\V1\AnalyticsController;
 use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\SubscriptionController;
 use App\Http\Controllers\Api\V1\FavoriteController;
 use App\Http\Controllers\Api\V1\InquiryController;
 use App\Http\Controllers\Api\V1\MyInquiryController;
@@ -54,6 +57,9 @@ Route::prefix('v1')->group(function () {
         ->whereNumber('id')
         ->middleware('throttle:60,1,availability');
 
+    Route::post('coaches/events', [AnalyticsController::class, 'track'])
+        ->middleware('throttle:60,1,events');
+
     Route::post('applications', [ApplicationController::class, 'store'])
         ->middleware('throttle:3,60,applications')
         ->name('api.v1.applications.store');
@@ -79,6 +85,15 @@ Route::prefix('v1')->group(function () {
         Route::get('me/reminder-preferences', [ReminderPreferenceController::class, 'show']);
         Route::put('me/reminder-preferences', [ReminderPreferenceController::class, 'update']);
 
+        Route::prefix('conversations')->controller(ConversationController::class)->group(function () {
+            Route::get('/', 'index');
+            Route::get('unread', 'unread');
+            Route::post('/', 'store')->middleware('throttle:20,60,conversation-start');
+            Route::get('{id}', 'show')->whereNumber('id');
+            Route::post('{id}/messages', 'send')->whereNumber('id')->middleware('throttle:10,1,message-send');
+            Route::post('{id}/read', 'read')->whereNumber('id');
+        });
+
         Route::prefix('coach')->group(function () {
             Route::get('availability', [CoachScheduleController::class, 'showAvailability']);
             Route::put('availability', [CoachScheduleController::class, 'saveAvailability']);
@@ -86,6 +101,13 @@ Route::prefix('v1')->group(function () {
             Route::post('bookings/{id}/cancel', [CoachScheduleController::class, 'cancel'])->whereNumber('id');
             Route::post('bookings/{id}/refunded', [CoachScheduleController::class, 'markRefunded'])->whereNumber('id');
             Route::get('refunds', [CoachScheduleController::class, 'refunds']);
+
+            Route::get('analytics', [AnalyticsController::class, 'show']);
+            Route::get('subscription', [SubscriptionController::class, 'show']);
+            Route::post('subscription', [SubscriptionController::class, 'change']);
+            Route::post('subscription/cancel', [SubscriptionController::class, 'cancel']);
+            Route::post('subscription/resume', [SubscriptionController::class, 'resume']);
+            Route::delete('subscription/pending', [SubscriptionController::class, 'clearPending']);
         });
 
         Route::middleware('throttle:20,1,review-write')->prefix('coaches/{id}/review')->whereNumber('id')->group(function () {

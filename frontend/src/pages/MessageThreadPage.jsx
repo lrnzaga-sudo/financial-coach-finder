@@ -9,9 +9,18 @@ import { useThread } from "../hooks/useMessages.js";
 export default function MessageThreadPage() {
   const { id } = useParams();
   const { user } = useAuth();
-  const { conversation, messages, unread, send, markRead } = useThread(id, "client");
+  const { conversation, messages, unread, loading, error, send, markRead } = useThread(id, "client");
 
-  if (!conversation || conversation.clientId !== user?.id) {
+  if (loading) {
+    return (
+      <div className="min-h-dvh bg-lavender">
+        <PageHeader title="Messages" fallback="/messages" />
+        <p role="status" className="px-5 text-sm text-slate-500">Loading conversation...</p>
+      </div>
+    );
+  }
+
+  if (!conversation || String(conversation.clientId) !== String(user?.id)) {
     return (
       <div className="min-h-dvh bg-lavender">
         <PageHeader title="Messages" fallback="/messages" />
@@ -19,7 +28,7 @@ export default function MessageThreadPage() {
           <EmptyState
             icon={MessageCircle}
             title="Conversation not found"
-            message="It may have been removed, or it belongs to another account."
+            message={error ? `${error.status}: ${error.message}` : "It may have been removed, or it belongs to another account."}
             actionLabel="Back to messages"
             actionTo="/messages"
           />
