@@ -8,6 +8,9 @@ use App\Http\Controllers\Api\V1\Admin\OverviewController as AdminOverviewControl
 use App\Http\Controllers\Api\V1\Admin\ReportController as AdminReportController;
 use App\Http\Controllers\Api\V1\Admin\ReviewController as AdminReviewController;
 use App\Http\Controllers\Api\V1\ApplicationController;
+use App\Http\Controllers\Api\V1\AvailabilityController;
+use App\Http\Controllers\Api\V1\BookingController;
+use App\Http\Controllers\Api\V1\CoachScheduleController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\FavoriteController;
 use App\Http\Controllers\Api\V1\InquiryController;
@@ -45,6 +48,10 @@ Route::prefix('v1')->group(function () {
         ->whereNumber('id')
         ->middleware('throttle:60,1,reviews-list');
 
+    Route::get('coaches/{id}/availability', [AvailabilityController::class, 'show'])
+        ->whereNumber('id')
+        ->middleware('throttle:60,1,availability');
+
     Route::post('applications', [ApplicationController::class, 'store'])
         ->middleware('throttle:3,60,applications')
         ->name('api.v1.applications.store');
@@ -58,6 +65,20 @@ Route::prefix('v1')->group(function () {
         Route::middleware('throttle:5,60,reports')->whereNumber('id')->group(function () {
             Route::post('coaches/{id}/reports', [ReportController::class, 'storeForCoach']);
             Route::post('reviews/{id}/reports', [ReportController::class, 'storeForReview']);
+        });
+
+        Route::post('coaches/{id}/bookings', [BookingController::class, 'store'])
+            ->whereNumber('id')
+            ->middleware('throttle:10,60,book');
+        Route::get('me/bookings', [BookingController::class, 'mine']);
+        Route::post('me/bookings/{id}/cancel', [BookingController::class, 'cancel'])->whereNumber('id');
+
+        Route::prefix('coach')->group(function () {
+            Route::get('availability', [CoachScheduleController::class, 'showAvailability']);
+            Route::put('availability', [CoachScheduleController::class, 'saveAvailability']);
+            Route::get('bookings', [CoachScheduleController::class, 'bookings']);
+            Route::post('bookings/{id}/cancel', [CoachScheduleController::class, 'cancel'])->whereNumber('id');
+            Route::post('bookings/{id}/refunded', [CoachScheduleController::class, 'markRefunded'])->whereNumber('id');
         });
 
         Route::middleware('throttle:20,1,review-write')->prefix('coaches/{id}/review')->whereNumber('id')->group(function () {
@@ -103,6 +124,7 @@ Route::prefix('v1')->group(function () {
         Route::get('admin/coaches', [AdminCoachController::class, 'index']);
         Route::post('admin/coaches/{coach}/suspend', [AdminCoachController::class, 'suspend']);
         Route::post('admin/coaches/{coach}/reinstate', [AdminCoachController::class, 'reinstate']);
+        Route::post('admin/coaches/{coach}/link-user', [AdminCoachController::class, 'linkUser']);
 
         Route::prefix('admin/applications')->group(function () {
             Route::get('/', [AdminApplicationController::class, 'index']);

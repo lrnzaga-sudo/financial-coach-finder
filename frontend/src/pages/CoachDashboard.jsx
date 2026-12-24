@@ -2,6 +2,8 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { ChevronLeft, Inbox, Pencil, LogOut, Send, Check, RotateCcw, BadgeCheck, CalendarDays, MessageSquare, TrendingUp} from "lucide-react";
 import { useCoachDashboard } from "../hooks/useCoachDashboard.js";
+import { useAuth } from "../hooks/useAuth.js";
+import { apiEnabled } from "../services/apiClient.js";
 import { validateEmail } from "../lib/validation.js";
 import TextField from "../components/TextField.jsx";
 import CredentialsManager from "../components/CredentialsManager.jsx";
@@ -465,6 +467,7 @@ export default function CoachDashboard() {
   const [tab, setTab] = useState("leads");
   const [chatId, setChatId] = useState(null);
   const { unreadTotal: unreadMessages } = useCoachConversations(DEMO_COACH_ID);
+  const { user } = useAuth();
 
   if (!dash.session) return <CoachGate onSignIn={dash.signIn} />;
 
@@ -539,13 +542,19 @@ export default function CoachDashboard() {
         ) : tab === "messages" ? (
           <CoachMessages coachId={DEMO_COACH_ID} openId={chatId} onOpen={setChatId} />
         ) : tab === "schedule" ? (
-          <CoachSchedule
-            coachId={DEMO_COACH_ID}
-            onMessage={(conversationId) => {
-              setChatId(conversationId);
-              setTab("messages");
-            }}
-          />
+          apiEnabled && !user?.coachId ? (
+            <p className="rounded-2xl bg-white p-4 text-sm text-slate-600 shadow-sm">
+              To manage your schedule, log in with the account an admin linked to your coach profile.
+            </p>
+          ) : (
+            <CoachSchedule
+              coachId={apiEnabled ? user.coachId : DEMO_COACH_ID}
+              onMessage={(conversationId) => {
+                setChatId(conversationId);
+                setTab("messages");
+              }}
+            />
+          )
         ) : tab === "growth" ? (
           <GrowthTab coachId={DEMO_COACH_ID} />
         ) : tab === "profile" ? (

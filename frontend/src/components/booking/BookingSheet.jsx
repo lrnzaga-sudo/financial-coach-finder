@@ -91,14 +91,19 @@ function SheetBody({ coach, onClose }) {
   const activeDay = days.find((d) => d.key === activeKey);
   const selected = activeDay?.list.find((s) => s.startMs === slotMs) ?? null;
 
-  const confirm = () => {
-    if (!selected) return;
+  const [saving, setSaving] = useState(false);
+
+  const confirm = async () => {
+    if (!selected || saving) return;
+    setSaving(true);
     try {
-      setBooked(createBooking({ coach, startsAt: selected.startsAt, clientTimezone: tz, note }));
+      setBooked(await createBooking({ coach, startsAt: selected.startsAt, clientTimezone: tz, note }));
       setError("");
     } catch (err) {
       setError(err.message);
       setSlotMs(null);
+    } finally {
+      setSaving(false);
     }
   };
 

@@ -114,6 +114,7 @@ class AuthController extends Controller
             'email' => $user->email,
             'role' => $user->is_admin ? 'admin' : 'client',
             'createdAt' => $user->created_at?->toIso8601String(),
+            'coachId' => \App\Models\Coach::where('user_id', $user->id)->value('id'),
         ];
     }
 }

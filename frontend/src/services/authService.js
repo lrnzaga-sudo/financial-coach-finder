@@ -10,6 +10,7 @@ import { getSessionUserId, setSessionUserId, subscribe as subscribeSession } fro
 import { mergeGuestFavoritesInto, deleteUserFavorites, syncFavorites } from "./favoritesService.js";
 import { claimGuestInquiries, deleteUserInquiries, syncInquiries } from "./inquiriesService.js";
 import { api, apiEnabled, getToken, setToken } from "./apiClient.js";
+import { syncBookings, clearServerBookings } from "./bookingsService.js";
 
 let users = read("users", []);
 // With an API, the signed-in user comes from the server and a token is required.
@@ -22,7 +23,7 @@ if (getSessionUserId() && !sessionIsValid) {
 }
 
 const listeners = new Set();
-const publicUser = ({ id, name, email, role = "user", createdAt }) => ({ id, name, email, role: role === "admin" ? "admin" : "user", createdAt });
+const publicUser = ({ id, name, email, role = "user", createdAt, coachId = null }) => ({ id, name, email, role: role === "admin" ? "admin" : "user", createdAt, coachId });
 
 function build() {
   const user = apiEnabled ? apiUser : users.find((u) => u.id === getSessionUserId());
@@ -87,7 +88,7 @@ async function startApiSession({ token, user }) {
   apiUser = publicUser(user);
   write("authUser", apiUser);
   setSessionUserId(apiUser.id);
-  await Promise.allSettled([syncFavorites(apiUser.id), syncInquiries(apiUser.id)]);
+  await Promise.allSettled([syncFavorites(apiUser.id), syncInquiries(apiUser.id), syncBookings()]);
   refresh();
   return apiUser;
 }
@@ -102,6 +103,7 @@ function clearApiSession() {
     deleteUserFavorites(id);
     deleteUserInquiries(id);
   }
+  clearServerBookings();
   setSessionUserId(null);
   refresh();
 }
@@ -119,7 +121,7 @@ async function bootstrapApiSession() {
     apiUser = publicUser(data);
     write("authUser", apiUser);
     refresh();
-    await Promise.allSettled([syncFavorites(apiUser.id), syncInquiries(apiUser.id)]);
+    await Promise.allSettled([syncFavorites(apiUser.id), syncInquiries(apiUser.id), syncBookings()]);
   } catch (err) {
     if (err.status === 401) clearApiSession();
   }
