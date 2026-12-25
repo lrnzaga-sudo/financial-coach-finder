@@ -12,6 +12,7 @@ import CoachSchedule from "../components/booking/CoachSchedule.jsx";
 import CoachMessages from "../components/messaging/CoachMessages.jsx";
 import { useCoachConversations } from "../hooks/useMessages.js";
 import GrowthTab from "../components/growth/GrowthTab.jsx";
+import LinkedCoachDashboard from "./LinkedCoachDashboard.jsx";
 
 const STATUS = {
   new: { label: "New", cls: "bg-brand/10 text-brand" },
@@ -462,7 +463,7 @@ function ProfileTab({ dash }) {
 
 /* ---------- page ---------- */
 
-export default function CoachDashboard() {
+function DemoCoachDashboard() {
   const dash = useCoachDashboard();
   const [tab, setTab] = useState("leads");
   const [chatId, setChatId] = useState(null);
@@ -566,4 +567,9 @@ export default function CoachDashboard() {
       </main>
     </div>
   );
+}
+
+export default function CoachDashboard() {
+  const { user } = useAuth();
+  return apiEnabled && user?.coachId ? <LinkedCoachDashboard user={user} /> : <DemoCoachDashboard />;
 }

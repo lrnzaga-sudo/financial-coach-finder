@@ -24,6 +24,7 @@ use App\Http\Controllers\Api\V1\ReportController;
 use App\Http\Controllers\Api\V1\ReviewController;
 use App\Http\Middleware\EnsureAdmin;
 use App\Http\Controllers\Api\V1\LandingController;
+use App\Http\Controllers\Api\V1\NotificationController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function () {
@@ -73,6 +74,8 @@ Route::prefix('v1')->group(function () {
         Route::middleware('throttle:5,60,reports')->whereNumber('id')->group(function () {
             Route::post('coaches/{id}/reports', [ReportController::class, 'storeForCoach']);
             Route::post('reviews/{id}/reports', [ReportController::class, 'storeForReview']);
+            Route::get('me/notifications', [NotificationController::class, 'index']);
+            Route::post('me/notifications/read', [NotificationController::class, 'read']);
         });
 
         Route::post('coaches/{id}/bookings', [BookingController::class, 'store'])

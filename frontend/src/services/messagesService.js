@@ -99,6 +99,10 @@ export function openConversationAsClient(coach) {
 
 /** Coach side: only for clients who have booked with this coach. */
 export function openConversationAsCoach({ coachId, coachName, coachPhoto, clientId, clientName }) {
+  // The server works out the coach from the signed-in account and checks the booking.
+  if (apiEnabled && isRemoteId(coachId)) {
+    return api("/conversations", { method: "POST", body: { clientId: Number(clientId) } }).then((res) => res.data);
+  }
   const hasBooking = getBookings().some((b) => sameCoach(b.coachId, coachId) && b.clientId === clientId);
   if (!hasBooking) throw fail("You can only message clients who have booked with you.");
   return ensure({ coachId, coachName, coachPhoto, clientId, clientName });

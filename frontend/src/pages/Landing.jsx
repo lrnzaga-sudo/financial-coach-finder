@@ -21,6 +21,7 @@ import { useCoaches } from "../hooks/useCoaches.js";
 import { useFeaturedIds } from "../hooks/useSubscription.js";
 import { useLanding } from "../hooks/useLanding.js";
 import { pinFeatured } from "../lib/featured.js";
+import NotificationsLink from "../components/NotificationsLink.jsx";
 
 const ICONS = { ShieldCheck, Receipt, MessageCircle, CalendarClock };
 
@@ -60,6 +61,7 @@ export default function Landing() {
           >
             For Coaches
           </Link>
+          <NotificationsLink />
           <button
             type="button"
             aria-label="Open menu"

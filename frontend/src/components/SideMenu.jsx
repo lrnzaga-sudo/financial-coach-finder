@@ -125,6 +125,7 @@ export default function SideMenu({ open, onClose }) {
               <Item to="/saved" icon={Heart} onClick={onClose}>Saved coaches</Item>
               <Item to="/inquiries" icon={Inbox} onClick={onClose}>My inquiries</Item>
               <Item to="/messages" icon={MessageSquare} onClick={onClose}>Messages</Item>
+              {user.coachId && <Item to="/coach" icon={Briefcase} onClick={onClose}>Coach dashboard</Item>}
               {isAdmin && <Item to="/admin" icon={ShieldCheck} onClick={onClose}>Admin</Item>}
             </Group>
           )}
