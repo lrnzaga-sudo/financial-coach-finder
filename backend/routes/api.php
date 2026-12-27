@@ -24,6 +24,7 @@ use App\Http\Controllers\Api\V1\ReportController;
 use App\Http\Controllers\Api\V1\ReviewController;
 use App\Http\Middleware\EnsureAdmin;
 use App\Http\Controllers\Api\V1\LandingController;
+use App\Http\Controllers\Api\V1\NotificationController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function () {
@@ -85,6 +86,9 @@ Route::prefix('v1')->group(function () {
         Route::get('me/reminder-preferences', [ReminderPreferenceController::class, 'show']);
         Route::put('me/reminder-preferences', [ReminderPreferenceController::class, 'update']);
 
+        Route::get('me/notifications', [NotificationController::class, 'index']);
+        Route::post('me/notifications/read', [NotificationController::class, 'read']);
+
         Route::prefix('conversations')->controller(ConversationController::class)->group(function () {
             Route::get('/', 'index');
             Route::get('unread', 'unread');
@@ -108,6 +112,10 @@ Route::prefix('v1')->group(function () {
             Route::post('subscription/cancel', [SubscriptionController::class, 'cancel']);
             Route::post('subscription/resume', [SubscriptionController::class, 'resume']);
             Route::delete('subscription/pending', [SubscriptionController::class, 'clearPending']);
+            
+            Route::get('credentials', [\App\Http\Controllers\Api\V1\CoachCredentialController::class, 'index']);
+            Route::post('credentials', [\App\Http\Controllers\Api\V1\CoachCredentialController::class, 'store']);
+            Route::delete('credentials/{id}', [\App\Http\Controllers\Api\V1\CoachCredentialController::class, 'destroy'])->whereNumber('id');
         });
 
         Route::middleware('throttle:20,1,review-write')->prefix('coaches/{id}/review')->whereNumber('id')->group(function () {

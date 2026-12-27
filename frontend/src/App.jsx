@@ -27,6 +27,7 @@ import ReminderCenter from "./components/booking/ReminderCenter.jsx";
 import AdminOutbox from "./pages/AdminOutbox.jsx";
 import Messages from "./pages/Messages.jsx";
 import MessageThreadPage from "./pages/MessageThreadPage.jsx";
+import Notifications from "./pages/Notifications.jsx";
 
 export default function App() {
   return (
@@ -35,6 +36,7 @@ export default function App() {
       <Routes>
         <Route path="/" element={<Landing />} />
         <Route path="/coaches" element={<Directory />} />
+        <Route path="/notifications" element={<RequireAuth><Notifications /></RequireAuth>} />
         <Route path="/coaches/:id" element={<CoachProfile />} />
         <Route path="/join" element={<JoinAsCoach />} />
         <Route path="/about" element={<About />} />

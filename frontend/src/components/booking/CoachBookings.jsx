@@ -98,16 +98,16 @@ export default function CoachBookings({ coachId, onMessage }) {
   const [chatError, setChatError] = useState("");
   const tz = rules?.timezone ?? browserTimeZone();
 
-  const openChat = (booking) => {
+  const openChat = async (booking) => {
     try {
-      const conversation = openConversationAsCoach({
+      setChatError("");
+      const conversation = await openConversationAsCoach({
         coachId: booking.coachId,
         coachName: booking.coachName,
         coachPhoto: booking.coachPhoto,
         clientId: booking.clientId,
         clientName: booking.clientName,
       });
-      setChatError("");
       onMessage?.(conversation.id);
     } catch (err) {
       setChatError(err.message);
