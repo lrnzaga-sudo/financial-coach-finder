@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { ArrowLeft, ChevronDown, SlidersHorizontal } from "lucide-react";
+import { Link, useSearchParams } from "react-router-dom";
+import { ChevronDown, SlidersHorizontal } from "lucide-react";
 import { COACHES } from "../data/coaches.js";
 import { useFavorites } from "../hooks/useFavorites.js";
 import SearchBar from "../components/SearchBar.jsx";
@@ -42,7 +42,6 @@ const toggleIn = (list, value) =>
   list.includes(value) ? list.filter((v) => v !== value) : [...list, value];
 
 export default function Directory() {
-  const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const { coaches } = useCoaches();
   const featuredIds = useFeaturedIds();
@@ -86,22 +85,9 @@ export default function Directory() {
     setParams(new URLSearchParams(), { replace: true });
   };
 
-  const goBack = () => {
-    if (window.history.length > 1) navigate(-1);
-    else navigate("/");
-  };
-
   return (
     <div className="min-h-dvh pb-32">
       <header className="flex items-center justify-between px-5 pt-[calc(env(safe-area-inset-top)+12px)] pb-3">
-        <button
-          type="button"
-          onClick={goBack}
-          aria-label="Go back"
-          className="flex h-11 w-11 items-center justify-center rounded-full bg-white shadow-sm active:scale-95"
-        >
-          <ArrowLeft size={20} aria-hidden="true" />
-        </button>
         <h1 className="text-lg font-semibold">Find your coach</h1>
         <div className="flex items-center gap-2">
           <Link
