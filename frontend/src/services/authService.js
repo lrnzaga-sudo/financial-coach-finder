@@ -127,7 +127,7 @@ async function bootstrapApiSession() {
   }
 }
 
-export async function signUp({ name, email, password }) {
+export async function signUp({ name, email, password, confirm }) {
   const nameError = validateName(name);
   if (nameError) throw fail(nameError, "name");
   const emailError = validateEmail(email);
@@ -135,10 +135,12 @@ export async function signUp({ name, email, password }) {
   const passwordError = validatePassword(password);
   if (passwordError) throw fail(passwordError, "password");
 
+  if (!/(?=.*[A-Za-z])(?=.*\d)/.test(password)) throw fail("Use at least one letter and one number.", "password");
+  if (password !== confirm) throw fail("Passwords don't match.", "confirm");
   if (apiEnabled) {
     try {
-      const { data } = await api("/auth/register", { method: "POST", auth: false, body: { name, email: email.trim(), password } });
-      return await startApiSession(data);
+      const res = await api("/auth/register", { method: "POST", auth: false, body: { name, email: email.trim(), password, password_confirmation: confirm } });
+      return { verify: true, token: res.token };
     } catch (err) {
       throw apiFail(err);
     }
@@ -173,6 +175,9 @@ export async function logIn({ email, password }) {
       const { data } = await api("/auth/login", { method: "POST", auth: false, body: { email: email.trim(), password } });
       return await startApiSession(data);
     } catch (err) {
+      // New line: the password is right, but the email isn't verified yet
+      if (err.status === 403) throw Object.assign(new Error(err.message), { unverified: true });
+
       if (err.status === 422) throw new Error("Incorrect email or password.");
       if (err.status === 429) throw new Error("Too many attempts. Please wait a minute and try again.");
       throw err;
@@ -188,6 +193,16 @@ export async function logIn({ email, password }) {
 
   startSession(user);
   return publicUser(user);
+}
+
+/** Checks the code and signs the person in. Without a token it's an existing account. */
+export async function verifyEmail({ token, email, code }) {
+  const { data } = await api(token ? "/auth/register/verify" : "/auth/email/verify-code", {
+    method: "POST",
+    auth: false,
+    body: token ? { token, code } : { email, code },
+  });
+  return startApiSession(data);
 }
 
 export function logOut() {

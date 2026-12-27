@@ -28,6 +28,8 @@ import AdminOutbox from "./pages/AdminOutbox.jsx";
 import Messages from "./pages/Messages.jsx";
 import MessageThreadPage from "./pages/MessageThreadPage.jsx";
 import Notifications from "./pages/Notifications.jsx";
+import { ForgotPassword, ResetPassword } from "./pages/PasswordPages.jsx";
+import VerifyEmail from "./pages/VerifyEmail.jsx";
 
 export default function App() {
   return (
@@ -48,6 +50,9 @@ export default function App() {
         <Route path="/profile" element={<Profile />} />
         <Route path="/login" element={<Auth mode="login" />} />
         <Route path="/signup" element={<Auth mode="signup" />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route path="/reset-password" element={<ResetPassword />} />
+        <Route path="/verify-email" element={<VerifyEmail />} />
         <Route path="/inquiries" element={<RequireAuth><Inquiries /></RequireAuth>} />
         <Route path="/inquiries/:id" element={<RequireAuth><InquiryDetail /></RequireAuth>} />
         <Route path="/coach" element={<CoachDashboard />} />

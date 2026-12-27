@@ -67,6 +67,12 @@ Route::prefix('v1')->group(function () {
 
     Route::post('auth/login', [AuthController::class, 'login'])->middleware('throttle:5,1,login');
     Route::post('auth/register', [AuthController::class, 'register'])->middleware('throttle:5,10,register');
+    Route::post('auth/register/verify', [AuthController::class, 'verifySignup'])->middleware('throttle:10,1,signup-verify');
+    Route::post('auth/register/resend', [AuthController::class, 'resendSignup'])->middleware('throttle:3,10,signup-resend');
+    Route::get('auth/email/verify/{id}/{hash}', [AuthController::class, 'verify'])->middleware('throttle:10,1,verify')->name('verification.verify');
+    Route::post('auth/email/verify-code', [AuthController::class, 'verifyCode'])->middleware('throttle:10,1,verify');
+    Route::post('auth/forgot-password', [AuthController::class, 'forgot'])->middleware('throttle:3,10,forgot');
+    Route::post('auth/reset-password', [AuthController::class, 'reset'])->middleware('throttle:5,10,reset');
 
     Route::middleware(['auth:sanctum', 'throttle:120,1,client'])->group(function () {
         Route::post('auth/logout', [AuthController::class, 'logout']);

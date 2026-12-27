@@ -113,5 +113,6 @@ return [
     */
 
     'password_timeout' => env('AUTH_PASSWORD_TIMEOUT', 10800),
+    'frontend_url' => env('FRONTEND_URL', 'http://localhost:5173'),
 
 ];

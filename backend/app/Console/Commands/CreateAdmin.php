@@ -22,7 +22,7 @@ class CreateAdmin extends Command
         }
 
         $user = User::firstOrNew(['email' => $this->argument('email')]);
-        $user->forceFill(['name' => $user->name ?? $this->argument('name'), 'password' => Hash::make($password), 'is_admin' => true])->save();
+        $user->forceFill(['name' => $user->name ?? $this->argument('name'), 'password' => Hash::make($password), 'is_admin' => true, 'email_verified_at' => $user->email_verified_at ?? now(),])->save();
         $this->info("Admin ready: {$user->email}");
 
         return self::SUCCESS;
