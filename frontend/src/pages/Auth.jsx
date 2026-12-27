@@ -5,6 +5,7 @@ import { useAuth } from "../hooks/useAuth.js";
 import { safeNext } from "../lib/nav.js";
 import { validateName, validateEmail, validatePassword, PASSWORD_MIN } from "../lib/validation.js";
 import TextField from "../components/TextField.jsx";
+import { api } from "../services/apiClient.js";
 
 function GoogleIcon() {
   return (
@@ -33,7 +34,12 @@ export default function Auth({ mode }) {
   const next = safeNext(params.get("next"));
   const { user, signUp, logIn } = useAuth();
 
-  const [form, setForm] = useState({ name: "", email: "", password: "" });
+  const [form, setForm] = useState({ name: "", email: "", password: "", confirm: "" });
+  const [notice, setNotice] = useState(
+    params.get("verified") === "1" ? "Email verified. You can log in now."
+      : params.get("verified") === "0" ? "That link is invalid or expired. Log in to request a new one." : ""
+  );
+  const [unverified, setUnverified] = useState(false);
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -73,12 +79,17 @@ export default function Auth({ mode }) {
 
     setSubmitting(true);
     try {
-      if (isSignup) await signUp(form);
-      else await logIn(form);
-      // The <Navigate> above runs on the next render, once the user exists.
+      setNotice("");
+      setUnverified(false);
+      if (isSignup) {
+        const result = await signUp(form);
+        if (result?.verify) navigate(`/verify-email?token=${result.token}&email=${encodeURIComponent(form.email.trim())}&next=${encodeURIComponent(next)}`);
+      } else await logIn(form);
     } catch (err) {
+      if (err.unverified) return navigate(`/verify-email?email=${encodeURIComponent(form.email.trim())}`);
       if (err.field) setErrors((prev) => ({ ...prev, [err.field]: err.message }));
       else setFormError(err.message || "Something went wrong. Please try again.");
+      setUnverified(Boolean(err.unverified));
       setSubmitting(false);
     }
   };
@@ -160,6 +171,10 @@ export default function Auth({ mode }) {
               </button>
             }
           />
+          {isSignup && (
+            <TextField variant="filled" id="auth-confirm" label="Confirm password" type={showPassword ? "text" : "password"}
+              autoComplete="new-password" value={form.confirm} onChange={update("confirm")} error={errors.confirm} />
+          )}
 
           {!isSignup && (
             <div className="flex items-center justify-between">
@@ -174,7 +189,7 @@ export default function Auth({ mode }) {
               </label>
               <button
                 type="button"
-                onClick={comingSoon("Password reset")}
+                onClick={() => navigate("/forgot-password")}
                 className="flex min-h-[44px] items-center text-sm font-semibold text-brand"
               >
                 Forgot password?
@@ -187,6 +202,8 @@ export default function Auth({ mode }) {
               {formError}
             </p>
           )}
+
+          {notice && <p role="status" className="rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-700">{notice}</p>}
 
           <button
             type="submit"

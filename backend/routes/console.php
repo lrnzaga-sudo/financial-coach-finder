@@ -16,3 +16,8 @@ Artisan::command('subscriptions:settle', function (\App\Services\Subscriptions $
         ->each(fn ($coach) => $subs->settle($coach));
 });
 Schedule::command('subscriptions:settle')->everyFiveMinutes()->withoutOverlapping();
+
+Artisan::command('mail:test {email}', function (string $email) {
+    \Illuminate\Support\Facades\Mail::raw('Coach Finder mail is working.', fn ($m) => $m->to($email)->subject('Mail test'));
+    $this->info("Sent to {$email}");
+});
