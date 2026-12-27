@@ -65,7 +65,9 @@ function upsertServer(data) {
 /** Reloads this account's bookings (as a client, and as a coach if the account is linked to one). */
 export async function syncBookings() {
   if (!apiEnabled) return;
-  const results = await Promise.allSettled([api("/me/bookings"), api("/coach/bookings")]);
+  const requests = [api("/me/bookings")];
+  if (getAuth().user?.coachId) requests.push(api("/coach/bookings"));
+  const results = await Promise.allSettled(requests);
   if (results.every((r) => r.status === "rejected")) return; // signed out or offline: keep what we have
 
   const fresh = new Map();

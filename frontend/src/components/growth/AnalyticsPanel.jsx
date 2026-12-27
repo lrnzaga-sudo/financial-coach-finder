@@ -66,7 +66,7 @@ function Kpi({ label, value, delta, locked, onUpgrade }) {
 }
 
 export default function AnalyticsPanel({ coachId, onUpgrade }) {
-  const { sub, entitlements: ent } = useSubscription(coachId);
+  const { sub, entitlements: ent, remote } = useSubscription(coachId);
   const [range, setRange] = useState(7);
   const [metric, setMetric] = useState("views");
 
@@ -179,7 +179,7 @@ export default function AnalyticsPanel({ coachId, onUpgrade }) {
         )}
       </section>
 
-      {import.meta.env.DEV && (
+      {import.meta.env.DEV && !remote && (
         <div className="flex gap-2">
           <button
             type="button"

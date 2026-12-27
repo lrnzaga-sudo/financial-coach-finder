@@ -10,7 +10,7 @@ import ConfirmPanel from "../ConfirmPanel.jsx";
 const CTA = { same: "Current plan", resume: "Keep this plan", upgrade: "Upgrade", downgrade: "Switch at renewal" };
 
 export default function PlanPanel({ coachId }) {
-  const { sub, invoices, changePlan, cancel, resume, clearPending } = useSubscription(coachId);
+  const { sub, invoices, changePlan, cancel, resume, clearPending, remote, loaded, loadError } = useSubscription(coachId);
   const [billing, setBilling] = useState(sub.interval ?? "month");
   const [selected, setSelected] = useState(null);
   const [confirmCancel, setConfirmCancel] = useState(false);
@@ -32,9 +32,9 @@ export default function PlanPanel({ coachId }) {
     }
   };
 
-  const confirm = () => {
+  const confirm = async () => {
     try {
-      const q = changePlan({ tier: selected, interval: billing, simulateFailure: decline });
+      const q = await changePlan({ tier: selected, interval: billing, simulateFailure: decline });
       setNotice(
         q.kind === "downgrade"
           ? `Your plan will switch to ${PLANS[selected].name} on ${formatDate(q.effectiveAt)}.`
@@ -48,6 +48,20 @@ export default function PlanPanel({ coachId }) {
       setError(err.message);
     }
   };
+
+  const run = async (action, message = "") => {
+    try {
+      setError("");
+      await action();
+      setNotice(message);
+    } catch (err) {
+      setNotice(err.message);
+    }
+  };
+
+  if (remote && !loaded) {
+    return <p role="status" className="text-sm text-slate-500">{loadError || "Loading your plan..."}</p>;
+  }
 
   const status =
     sub.status === "canceling"
@@ -80,7 +94,7 @@ export default function PlanPanel({ coachId }) {
             <p className="text-sm text-slate-600">You keep {PLANS[sub.tier].name} features until then.</p>
             <button
               type="button"
-              onClick={resume}
+              onClick={() => run(resume)}
               className="min-h-[44px] shrink-0 px-2 text-sm font-semibold text-brand"
             >
               Resume plan
@@ -93,7 +107,7 @@ export default function PlanPanel({ coachId }) {
               Switching to {PLANS[sub.pending.tier].name} ({sub.pending.interval === "year" ? "yearly" : "monthly"}) on{" "}
               {formatDate(sub.periodEnd)}.
             </p>
-            <button type="button" onClick={clearPending} className="mt-1 min-h-[44px] text-sm font-semibold text-brand">
+            <button type="button" onClick={() => run(clearPending)} className="mt-1 min-h-[44px] text-sm font-semibold text-brand">
               Keep current plan
             </button>
           </div>
@@ -117,9 +131,8 @@ export default function PlanPanel({ coachId }) {
           }.`}
           confirmLabel="Cancel plan"
           onConfirm={() => {
-            cancel();
             setConfirmCancel(false);
-            setNotice(`Your plan ends on ${formatDate(sub.periodEnd)}.`);
+            run(cancel, `Your plan ends on ${formatDate(sub.periodEnd)}.`);
           }}
           onCancel={() => setConfirmCancel(false)}
         />

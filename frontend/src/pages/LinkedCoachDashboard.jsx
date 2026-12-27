@@ -5,6 +5,10 @@ import CoachMessages from "../components/messaging/CoachMessages.jsx";
 import CoachSchedule from "../components/booking/CoachSchedule.jsx";
 import NotificationsLink from "../components/NotificationsLink.jsx";
 import { useCoachConversations } from "../hooks/useMessages.js";
+import { TrendingUp } from "lucide-react";
+import GrowthTab from "../components/growth/GrowthTab.jsx";
+import { BadgeCheck } from "lucide-react";
+import CredentialsManager from "../components/CredentialsManager.jsx";
 
 /** Dashboard for a real coach account. Only tabs that use server data are shown. */
 export default function LinkedCoachDashboard({ user }) {
@@ -15,6 +19,8 @@ export default function LinkedCoachDashboard({ user }) {
   const tabs = [
     { key: "messages", label: "Messages", icon: MessageSquare, badge: unreadTotal },
     { key: "schedule", label: "Schedule", icon: CalendarDays },
+    { key: "growth", label: "Growth", icon: TrendingUp },
+    { key: "credentials", label: "Credentials", icon: BadgeCheck },
   ];
 
   return (
@@ -50,6 +56,10 @@ export default function LinkedCoachDashboard({ user }) {
       <main role="tabpanel" className="mt-5">
         {tab === "messages" ? (
           <CoachMessages coachId={user.coachId} openId={chatId} onOpen={setChatId} />
+        ) : tab === "credentials" ? (
+          <CredentialsManager coachId={user.coachId} coachName={user.name} />
+        ) : tab === "growth" ? (
+          <GrowthTab coachId={user.coachId} />
         ) : (
           <CoachSchedule
             coachId={user.coachId}

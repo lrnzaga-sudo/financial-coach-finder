@@ -74,8 +74,6 @@ Route::prefix('v1')->group(function () {
         Route::middleware('throttle:5,60,reports')->whereNumber('id')->group(function () {
             Route::post('coaches/{id}/reports', [ReportController::class, 'storeForCoach']);
             Route::post('reviews/{id}/reports', [ReportController::class, 'storeForReview']);
-            Route::get('me/notifications', [NotificationController::class, 'index']);
-            Route::post('me/notifications/read', [NotificationController::class, 'read']);
         });
 
         Route::post('coaches/{id}/bookings', [BookingController::class, 'store'])
@@ -87,6 +85,9 @@ Route::prefix('v1')->group(function () {
         Route::get('me/reminders', [MyReminderController::class, 'index']);
         Route::get('me/reminder-preferences', [ReminderPreferenceController::class, 'show']);
         Route::put('me/reminder-preferences', [ReminderPreferenceController::class, 'update']);
+
+        Route::get('me/notifications', [NotificationController::class, 'index']);
+        Route::post('me/notifications/read', [NotificationController::class, 'read']);
 
         Route::prefix('conversations')->controller(ConversationController::class)->group(function () {
             Route::get('/', 'index');
@@ -111,6 +112,10 @@ Route::prefix('v1')->group(function () {
             Route::post('subscription/cancel', [SubscriptionController::class, 'cancel']);
             Route::post('subscription/resume', [SubscriptionController::class, 'resume']);
             Route::delete('subscription/pending', [SubscriptionController::class, 'clearPending']);
+            
+            Route::get('credentials', [\App\Http\Controllers\Api\V1\CoachCredentialController::class, 'index']);
+            Route::post('credentials', [\App\Http\Controllers\Api\V1\CoachCredentialController::class, 'store']);
+            Route::delete('credentials/{id}', [\App\Http\Controllers\Api\V1\CoachCredentialController::class, 'destroy'])->whereNumber('id');
         });
 
         Route::middleware('throttle:20,1,review-write')->prefix('coaches/{id}/review')->whereNumber('id')->group(function () {

@@ -3,6 +3,7 @@
 
 import { read, write, onExternalChange } from "../lib/storage.js";
 import { browserTimeZone, dateKeyInZone, partsInZone } from "../lib/timezone.js";
+import { api, apiEnabled, isRemoteId } from "./apiClient.js";
 
 const KEEP_DAYS = 120;
 const METRICS = ["impressions", "views", "saves", "inquiries"];
@@ -37,8 +38,31 @@ export const subscribe = (listener) => {
   return () => listeners.delete(listener);
 };
 
+const EVENT = { impressions: "impression", views: "view", saves: "save" };
+const queue = {};
+let timer;
+
+/** Groups events so a page of cards sends one request per metric. */
+function sendLater(metric, id) {
+  (queue[metric] ??= new Set()).add(Number(id));
+  clearTimeout(timer);
+  timer = setTimeout(() => {
+    Object.entries(queue).forEach(([name, ids]) => {
+      delete queue[name];
+      const all = [...ids];
+      for (let i = 0; i < all.length; i += 50) {
+        api("/coaches/events", { method: "POST", body: { metric: EVENT[name], ids: all.slice(i, i + 50) } }).catch(() => {});
+      }
+    });
+  }, 500);
+}
+
 export function track(coachId, metric, amount = 1) {
   if (coachId == null || !METRICS.includes(metric)) return;
+  if (apiEnabled && isRemoteId(coachId)) {
+    if (EVENT[metric]) sendLater(metric, coachId); // the server counts inquiries itself
+    return;
+  }
   const id = String(coachId);
   const key = dateKeyInZone(Date.now(), browserTimeZone());
 

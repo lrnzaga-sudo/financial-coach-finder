@@ -6,10 +6,10 @@ import { formatDate } from "../lib/format.js";
 import TextField from "./TextField.jsx";
 import { CredentialStatusBadge } from "./CredentialBadge.jsx";
 
-const EMPTY = { type: "", otherName: "", number: "", link: "" };
+const EMPTY = { type: "", otherName: "", number: "", link: "", issuingBody: "" };
 
 export default function CredentialsManager({ coachId, coachName }) {
-  const { items, submit, remove } = useCoachCredentials(coachId);
+  const { items, submit, remove, remote } = useCoachCredentials(coachId);
   const [form, setForm] = useState(EMPTY);
   const [errors, setErrors] = useState({});
   const [done, setDone] = useState(false);
@@ -21,10 +21,10 @@ export default function CredentialsManager({ coachId, coachName }) {
     setDone(false);
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     try {
-      submit({ ...form, coachName });
+      await submit({ ...form, coachName });
       setForm(EMPTY);
       setErrors({});
       setDone(true);
@@ -85,6 +85,18 @@ export default function CredentialsManager({ coachId, coachName }) {
           />
         )}
 
+        {/* New: only for a real coach account choosing "Other" */}
+        {remote && form.type === "OTHER" && (
+          <TextField
+            variant="filled"
+            id="cred-issuer"
+            label="Issuing organization"
+            value={form.issuingBody}
+            onChange={update("issuingBody")}
+            error={errors.issuingBody}
+          />
+        )}
+
         <TextField
           variant="filled"
           id="cred-number"
@@ -94,18 +106,22 @@ export default function CredentialsManager({ coachId, coachName }) {
           error={errors.number}
           help={issuer ? `As issued by ${issuer}.` : undefined}
         />
-        <TextField
-          variant="filled"
-          id="cred-link"
-          label="Issuer directory link (optional)"
-          type="url"
-          inputMode="url"
-          value={form.link}
-          onChange={update("link")}
-          error={errors.link}
-          placeholder="https://"
-          help="A public lookup page that lists you speeds up review."
-        />
+
+        {/* Changed: this field now shows only in demo mode */}
+        {!remote && (
+          <TextField
+            variant="filled"
+            id="cred-link"
+            label="Issuer directory link (optional)"
+            type="url"
+            inputMode="url"
+            value={form.link}
+            onChange={update("link")}
+            error={errors.link}
+            placeholder="https://"
+            help="A public lookup page that lists you speeds up review."
+          />
+        )}
 
         {errors.form && (
           <p role="alert" className="rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-600">

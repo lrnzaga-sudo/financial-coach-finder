@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import * as svc from "../services/credentialsService.js";
 import { api, apiEnabled } from "../services/apiClient.js";
+import { useAuth } from "./useAuth.js";
 
 const useStore = () => useSyncExternalStore(svc.subscribe, svc.getSnapshot, svc.getSnapshot);
 const newest = (a, b) => new Date(b.submittedAt) - new Date(a.submittedAt);
 
 /** One coach's credentials (all statuses) plus the ones that are verified. */
-export function useCoachCredentials(coachId) {
+function useLocalCoachCredentials(coachId) {
   const state = useStore();
   return useMemo(() => {
         const items = state.items
@@ -115,4 +116,40 @@ export function useApplicationCredential(applicationId) {
     () => state.items.find((c) => c.applicationId === applicationId),
     [state, applicationId]
   );
+}
+
+export function useCoachCredentials(coachId) {
+  const local = useLocalCoachCredentials(coachId);
+  const { user } = useAuth();
+  const remote = apiEnabled && String(user?.coachId) === String(coachId);
+  const [items, setItems] = useState([]);
+
+  const load = useCallback(async () => setItems((await api("/coach/credentials")).data), []);
+  useEffect(() => {
+    if (remote) load().catch(() => {});
+  }, [remote, load]);
+
+  if (!remote) return { ...local, remote };
+  return {
+    remote,
+    items,
+    verified: items.filter((c) => c.status === "verified"),
+    submit: async ({ type, otherName, number, issuingBody }) => {
+      const issuer = svc.CREDENTIAL_TYPES.find((t) => t.code === type)?.issuer;
+      try {
+        await api("/coach/credentials", {
+          method: "POST",
+          body: { type, otherName, number: number.trim(), issuingBody: type === "OTHER" ? issuingBody : issuer },
+        });
+      } catch (err) {
+        const [field, message] = Object.entries(err.fields ?? {})[0] ?? ["form", err.message];
+        throw Object.assign(new Error(message), { field });
+      }
+      await load();
+    },
+    remove: async (id) => {
+      await api(`/coach/credentials/${id}`, { method: "DELETE" });
+      await load();
+    },
+  };
 }
