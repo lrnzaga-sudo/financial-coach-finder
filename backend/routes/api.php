@@ -148,7 +148,7 @@ Route::prefix('v1')->group(function () {
         });
     });
 
-    Route::middleware(['auth:sanctum', EnsureAdmin::class, 'throttle:120,1,admin'])->group(function () {
+        Route::middleware(['auth:sanctum', EnsureAdmin::class, app()->isLocal() ? 'throttle:1000,1,admin' : 'throttle:120,1,admin'])->group(function () {
         Route::prefix('admin/credentials')->group(function () {
             Route::get('/', [AdminCredentialController::class, 'index']);
             Route::post('{credential}/verify', [AdminCredentialController::class, 'verify']);
