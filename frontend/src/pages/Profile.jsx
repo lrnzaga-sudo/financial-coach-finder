@@ -12,6 +12,7 @@ import PageHeader from "../components/PageHeader.jsx";
 import TextField from "../components/TextField.jsx";
 import ConfirmPanel from "../components/ConfirmPanel.jsx";
 import BottomTabBar from "../components/BottomTabBar.jsx";
+import GoogleButton from "../components/GoogleButton.jsx";
 
 function NavRow({ to, icon: Icon, title, detail }) {
   return (
@@ -34,7 +35,7 @@ function NavRow({ to, icon: Icon, title, detail }) {
 /** Edit name and email. Remounted (key) when the signed-in user changes. */
 function ProfileForm({ user }) {
   const { updateProfile } = useAuth();
-  const [form, setForm] = useState({ name: user.name, email: user.email, currentPassword: "" });
+  const [form, setForm] = useState({ name: user.name, email: user.email, currentPassword: "", googleCredential: "" });
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState("");
   const [saving, setSaving] = useState(false);
@@ -93,7 +94,7 @@ function ProfileForm({ user }) {
         error={errors.email}
         help="Coach replies are sent to the email you use on each inquiry."
       />
-      {apiEnabled && form.email.trim().toLowerCase() !== user.email.toLowerCase() && (
+      {apiEnabled && user.hasPassword && form.email.trim().toLowerCase() !== user.email.toLowerCase() && (
         <TextField
           id="profile-current-password"
           label="Current password"
@@ -104,6 +105,16 @@ function ProfileForm({ user }) {
           error={errors.currentPassword}
           help="Needed to change your email."
         />
+      )}
+
+      {apiEnabled && !user.hasPassword && form.email.trim().toLowerCase() !== user.email.toLowerCase() && (
+        <div className="space-y-2">
+          <p className="text-sm text-slate-500">
+            {form.googleCredential ? "Confirmed. You can save now." : "Confirm with Google to change your email."}
+          </p>
+          <GoogleButton onCredential={(googleCredential) => setForm((f) => ({ ...f, googleCredential }))} />
+          {errors.googleCredential && <p role="alert" className="text-sm text-rose-600">{errors.googleCredential}</p>}
+        </div>
       )}
 
       {formError && (
@@ -137,16 +148,17 @@ export default function Profile() {
   const [deleting, setDeleting] = useState(false);
   const [deletePassword, setDeletePassword] = useState("");
   const [deleteError, setDeleteError] = useState("");
+  const [deleteCredential, setDeleteCredential] = useState("");
 
   const handleDelete = async () => {
-    if (apiEnabled && !deletePassword) {
-      setDeleteError("Enter your password to delete your account.");
+    if (apiEnabled && (user.hasPassword ? !deletePassword : !deleteCredential)) {
+      setDeleteError(user.hasPassword ? "Enter your password to delete your account." : "Confirm with Google first.");
       return;
     }
     setDeleting(true);
     setDeleteError("");
     try {
-      await deleteAccount(deletePassword);
+      await deleteAccount(deletePassword, deleteCredential);
       navigate("/", { replace: true });
     } catch (err) {
       setDeleting(false);
@@ -240,7 +252,16 @@ export default function Profile() {
 
         {confirmDelete ? (
           <>
-            {apiEnabled && (
+            {apiEnabled && !user.hasPassword && (
+              <div className="space-y-2">
+                <p className="text-sm text-slate-500">
+                  {deleteCredential ? "Confirmed. You can delete now." : "Confirm with Google to delete your account."}
+                </p>
+                <GoogleButton onCredential={(c) => { setDeleteCredential(c); setDeleteError(""); }} />
+                {deleteError && <p role="alert" className="text-sm text-rose-600">{deleteError}</p>}
+              </div>
+            )}
+            {apiEnabled && user.hasPassword && (
               <TextField
                 id="delete-password"
                 label="Confirm with your password"

@@ -23,7 +23,7 @@ if (getSessionUserId() && !sessionIsValid) {
 }
 
 const listeners = new Set();
-const publicUser = ({ id, name, email, role = "user", createdAt, coachId = null }) => ({ id, name, email, role: role === "admin" ? "admin" : "user", createdAt, coachId });
+const publicUser = ({ id, name, email, role = "user", createdAt, coachId = null, hasPassword = true }) => ({ id, name, email, role: role === "admin" ? "admin" : "user", createdAt, coachId, hasPassword });
 
 function build() {
   const user = apiEnabled ? apiUser : users.find((u) => u.id === getSessionUserId());
@@ -195,6 +195,18 @@ export async function logIn({ email, password }) {
   return publicUser(user);
 }
 
+/** Sign up or log in with a Google ID token. The password is only needed to link some existing accounts. */
+export async function googleSignIn(credential, password) {
+  try {
+    const { data } = await api("/auth/google", { method: "POST", auth: false, body: { credential, ...(password ? { password } : {}) } });
+    return await startApiSession(data);
+  } catch (err) {
+    if (err.status === 409) throw Object.assign(new Error(err.message), { linkRequired: true });
+    if (err.status === 429) throw new Error("Too many attempts. Please wait a minute and try again.");
+    throw apiFail(err);
+  }
+}
+
 /** Checks the code and signs the person in. Without a token it's an existing account. */
 export async function verifyEmail({ token, email, code }) {
   const { data } = await api(token ? "/auth/register/verify" : "/auth/email/verify-code", {
@@ -214,7 +226,7 @@ export function logOut() {
   setSessionUserId(null);
 }
 
-export async function updateProfile({ name, email, currentPassword }) {
+export async function updateProfile({ name, email, currentPassword, googleCredential }) {
   const id = getSessionUserId();
   if (!id) throw new Error("You need to be signed in.");
   const nameError = validateName(name);
@@ -224,11 +236,11 @@ export async function updateProfile({ name, email, currentPassword }) {
 
   if (apiEnabled) {
     const emailChanged = email.trim().toLowerCase() !== apiUser.email.toLowerCase();
-    if (emailChanged && !currentPassword) throw fail("Enter your current password to change your email.", "currentPassword");
+    if (emailChanged && apiUser.hasPassword && !currentPassword) throw fail("Enter your current password to change your email.", "currentPassword");
     try {
       const { data } = await api("/me", {
         method: "PATCH",
-        body: { name: name.trim(), ...(emailChanged ? { email: email.trim(), currentPassword } : {}) },
+        body: { name: name.trim(), ...(emailChanged ? { email: email.trim(), currentPassword, googleCredential } : {}) },
       });
       apiUser = publicUser(data);
       write("authUser", apiUser);
@@ -249,12 +261,12 @@ export async function updateProfile({ name, email, currentPassword }) {
 }
 
 /** Removes the account together with its saved coaches and inquiry history. */
-export async function deleteAccount(password) {
+export async function deleteAccount(password, googleCredential) {
   const id = getSessionUserId();
   if (!id) return;
   if (apiEnabled) {
     try {
-      await api("/me", { method: "DELETE", body: { password } });
+      await api("/me", { method: "DELETE", body: { password, googleCredential } });
     } catch (err) {
       throw apiFail(err);
     }
