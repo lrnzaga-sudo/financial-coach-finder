@@ -377,6 +377,7 @@ export default function CoachProfile() {
             <button
               type="button"
               aria-label="More options"
+              onClick={() => navigate(`/coaches/${coach.id}/options`)}
               className="flex h-11 w-11 items-center justify-center rounded-full bg-white shadow-md active:scale-95"
             >
               <MoreHorizontal size={20} aria-hidden="true" />

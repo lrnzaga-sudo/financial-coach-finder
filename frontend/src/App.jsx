@@ -30,6 +30,7 @@ import MessageThreadPage from "./pages/MessageThreadPage.jsx";
 import Notifications from "./pages/Notifications.jsx";
 import { ForgotPassword, ResetPassword } from "./pages/PasswordPages.jsx";
 import VerifyEmail from "./pages/VerifyEmail.jsx";
+import CoachOptions from "./pages/CoachOptions.jsx";
 
 export default function App() {
   return (
@@ -55,6 +56,7 @@ export default function App() {
         <Route path="/verify-email" element={<VerifyEmail />} />
         <Route path="/inquiries" element={<RequireAuth><Inquiries /></RequireAuth>} />
         <Route path="/inquiries/:id" element={<RequireAuth><InquiryDetail /></RequireAuth>} />
+        <Route path="/coaches/:id/options" element={<CoachOptions />} />
         <Route path="/coach" element={<CoachDashboard />} />
         <Route path="/admin" element={<RequireAdmin><AdminHome /></RequireAdmin>} />
         <Route path="/admin/applications" element={<RequireAdmin><AdminApplications /></RequireAdmin>} />
