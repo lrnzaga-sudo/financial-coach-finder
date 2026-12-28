@@ -1,22 +1,22 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowLeft, CalendarDays, MessageSquare } from "lucide-react";
+import { ArrowLeft, BadgeCheck, CalendarDays, Inbox, MessageSquare, TrendingUp } from "lucide-react";
 import CoachMessages from "../components/messaging/CoachMessages.jsx";
 import CoachSchedule from "../components/booking/CoachSchedule.jsx";
 import NotificationsLink from "../components/NotificationsLink.jsx";
 import { useCoachConversations } from "../hooks/useMessages.js";
-import { TrendingUp } from "lucide-react";
 import GrowthTab from "../components/growth/GrowthTab.jsx";
-import { BadgeCheck } from "lucide-react";
 import CredentialsManager from "../components/CredentialsManager.jsx";
+import CoachInquiries from "../components/CoachInquiries.jsx";
 
 /** Dashboard for a real coach account. Only tabs that use server data are shown. */
 export default function LinkedCoachDashboard({ user }) {
-  const [tab, setTab] = useState("messages");
+  const [tab, setTab] = useState("inquiries");
   const [chatId, setChatId] = useState(null);
   const { unreadTotal } = useCoachConversations(user.coachId);
 
   const tabs = [
+    { key: "inquiries", label: "Inquiries", icon: Inbox },
     { key: "messages", label: "Messages", icon: MessageSquare, badge: unreadTotal },
     { key: "schedule", label: "Schedule", icon: CalendarDays },
     { key: "growth", label: "Growth", icon: TrendingUp },
@@ -36,7 +36,7 @@ export default function LinkedCoachDashboard({ user }) {
         <NotificationsLink />
       </header>
 
-      <div role="tablist" aria-label="Dashboard sections" className="mt-5 flex rounded-full bg-white p-1 shadow-sm">
+      <div role="tablist" aria-label="Dashboard sections" className="mt-5 grid grid-cols-5 gap-1 rounded-2xl bg-white p-1 shadow-sm">
         {tabs.map(({ key, label, icon: Icon, badge }) => (
           <button
             key={key}
@@ -44,17 +44,19 @@ export default function LinkedCoachDashboard({ user }) {
             role="tab"
             aria-selected={tab === key}
             onClick={() => setTab(key)}
-            className={`flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-full text-sm font-semibold ${tab === key ? "bg-brand text-white" : "text-slate-600"}`}
+            className={`relative flex min-h-[52px] min-w-0 flex-col items-center justify-center gap-1 rounded-xl text-[11px] font-semibold ${tab === key ? "bg-brand text-white" : "text-slate-600"}`}
           >
             <Icon size={18} aria-hidden="true" />
             {label}
-            {badge > 0 && <span className="rounded-full bg-rose-500 px-1.5 text-[11px] font-bold text-white">{badge}</span>}
+            {badge > 0 && <span className="absolute right-1 top-1 rounded-full bg-rose-500 px-1.5 text-[11px] font-bold text-white">{badge}</span>}
           </button>
         ))}
       </div>
 
       <main role="tabpanel" className="mt-5">
-        {tab === "messages" ? (
+        {tab === "inquiries" ? (
+          <CoachInquiries />
+        ) : tab === "messages" ? (
           <CoachMessages coachId={user.coachId} openId={chatId} onOpen={setChatId} />
         ) : tab === "credentials" ? (
           <CredentialsManager coachId={user.coachId} coachName={user.name} />

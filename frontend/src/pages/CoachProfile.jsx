@@ -117,22 +117,25 @@ function InquiryForm({ coach, onSuccess }) {
     try {
       // API coaches have numeric ids. Locally approved applications (app-...) have no backend yet.
       let serverId = null;
+      let delivered = true;
       if (apiEnabled && /^\d+$/.test(String(coach.id))) {
         const sent = await sendInquiry(coach.id, { name: form.name.trim(), email: form.email.trim(), message: form.message.trim() });
         serverId = sent.id;
+        delivered = sent.status !== "failed";
       } else {
         await new Promise((resolve) => setTimeout(resolve, 800));
       }
       // Record it so the client can track it under My inquiries. A real backend
       // returns this record after emailing the coach.
       const inquiry = createInquiry({ coach, name: form.name, email: form.email, message: form.message, serverId });
-      onSuccess(form.name.trim(), inquiry);
+      onSuccess(form.name.trim(), inquiry, delivered);
     } catch (err) {
       if (err.fields && Object.keys(err.fields).length) setErrors(err.fields);
       setSubmitError(
         err.status === 429
           ? "You've sent several messages recently. Please try again in a few minutes."
-          : "We couldn't send your message. Please try again."
+          : Object.values(err.fields ?? {})[0] ??
+            (err.status === 0 ? err.message : `We couldn't send your message (error ${err.status ?? "unknown"}).`)
       );
     } finally {
       setSubmitting(false);
@@ -258,7 +261,7 @@ function InquiryForm({ coach, onSuccess }) {
 }
 
 /** Confirmation shown after a successful send. */
-function InquirySuccess({ coach, name, inquiryId }) {
+function InquirySuccess({ coach, name, inquiryId, delivered }) {
   const { isAuthenticated } = useAuth();
 
   return (
@@ -266,10 +269,13 @@ function InquirySuccess({ coach, name, inquiryId }) {
       <span className="flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
         <CheckCircle2 size={28} aria-hidden="true" />
       </span>
-      <h3 className="mt-4 font-semibold text-slate-900">Message sent, {name}</h3>
+      <h3 className="mt-4 font-semibold text-slate-900">
+        {delivered ? `Message sent, ${name}` : `Message saved, ${name}`}
+      </h3>
       <p className="mt-1 text-sm text-slate-600">
-        {coach.replyTime ? `${coach.name} usually replies within ${coach.replyTime}.` : `${coach.name} will reply by email.`}{" "}
-        Check your inbox for their response.
+        {delivered
+          ? `${coach.replyTime ? `${coach.name} usually replies within ${coach.replyTime}.` : `${coach.name} will reply by email.`} Check your inbox for their response.`
+          : `We couldn't email ${coach.name} just now. Your message is saved, so you don't need to send it again.`}
       </p>
       <Link
         to={isAuthenticated ? `/inquiries/${inquiryId}` : signupPath("/inquiries")}
@@ -555,9 +561,9 @@ export default function CoachProfile() {
 
             <div className="mt-5">
               {sent ? (
-                <InquirySuccess coach={coach} name={sent.name} inquiryId={sent.inquiryId} />
+                <InquirySuccess coach={coach} name={sent.name} inquiryId={sent.inquiryId} delivered={sent.delivered} />
               ) : formOpen ? (
-                <InquiryForm coach={coach} onSuccess={(name, inquiry) => setSent({ name, inquiryId: inquiry.id })} />
+                <InquiryForm coach={coach} onSuccess={(name, inquiry, delivered) => setSent({ name, inquiryId: inquiry.id, delivered })} />
               ) : (
                 <button
                   type="button"

@@ -123,6 +123,8 @@ Route::prefix('v1')->group(function () {
             Route::get('credentials', [\App\Http\Controllers\Api\V1\CoachCredentialController::class, 'index']);
             Route::post('credentials', [\App\Http\Controllers\Api\V1\CoachCredentialController::class, 'store']);
             Route::delete('credentials/{id}', [\App\Http\Controllers\Api\V1\CoachCredentialController::class, 'destroy'])->whereNumber('id');
+
+            Route::get('inquiries', [\App\Http\Controllers\Api\V1\CoachInquiryController::class, 'index']);
         });
 
         Route::middleware('throttle:20,1,review-write')->prefix('coaches/{id}/review')->whereNumber('id')->group(function () {
