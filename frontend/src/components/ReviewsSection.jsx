@@ -172,8 +172,10 @@ function ReviewForm({ existing, submit, onDone }) {
 function Gate({ eligibility }) {
   const { pathname, search } = useLocation();
   const copy = {
-    "signed-out": "Log in to review a coach you've been in contact with.",
-    "no-contact": "Reviews are open to clients who have contacted this coach. Send a message to get started.",
+    "signed-out": "Log in to rate a coach you've had a session with.",
+    "no-booking": "Only clients who have had a session with this coach can rate them.",
+    "not-completed": "You can rate this coach after your session ends.",
+    "no-contact": "Only clients who have had a session with this coach can rate them.",
     "awaiting-reply": "You can review once this coach has replied to your message.",
     "too-soon": "You can review this coach a little while after you contact them.",
   }[eligibility];
@@ -242,8 +244,10 @@ export default function ReviewsSection({ coachId }) {
         <p className="mt-3 rounded-2xl bg-lavender p-4 text-sm text-slate-500">No verified reviews yet.</p>
       )}
 
-      {canReview && (!myReview || editing) && (
-        <ReviewForm existing={myReview} submit={submit} onDone={() => setEditing(false)} />
+      {canReview && (
+        <button type="button" onClick={() => setEditing(true)} className="min-h-[44px] px-2 text-sm font-semibold text-brand">
+          Edit
+        </button>
       )}
       {!canReview && !myReview && <Gate eligibility={eligibility} />}
 

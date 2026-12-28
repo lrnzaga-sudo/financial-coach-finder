@@ -59,9 +59,9 @@ class ReviewController extends Controller
         $e = Review::eligibility($request->user()->id, $id);
         if (! $e['canReview']) {
             return response()->json([
-                'message' => $e['reason'] === 'too_soon'
-                    ? 'You can review this coach a little later.'
-                    : 'You can review a coach after you have contacted them.',
+                'message' => $e['reason'] === 'not_completed'
+                    ? 'You can rate this coach after your session ends.'
+                    : 'You can rate a coach only after a session with them.',
                 'code' => $e['reason'],
             ], 403);
         }
@@ -70,7 +70,7 @@ class ReviewController extends Controller
             $review = Review::updateOrCreate(
                 ['coach_id' => $id, 'user_id' => $request->user()->id],
                 ['rating' => $data['rating'], 'body' => filled($data['body'] ?? null) ? trim($data['body']) : null]
-                    + ($e['existing'] ? [] : ['inquiry_id' => $e['inquiryId'], 'status' => Review::PUBLISHED])
+                    + ($e['existing'] ? [] : ['booking_id' => $e['bookingId'], 'status' => Review::PUBLISHED])
             );
             Review::syncCoach($id);
 
