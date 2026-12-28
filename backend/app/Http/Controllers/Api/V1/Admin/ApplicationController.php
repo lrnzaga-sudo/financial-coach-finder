@@ -55,6 +55,8 @@ class ApplicationController extends Controller
             ]);
             $coach->setTaxonomy($application->specialties, $application->languages);
 
+            app(\App\Services\CoachLinker::class)->forCoach($coach);
+
             CoachCredential::create([
                 'coach_id' => $coach->id,
                 'type' => $application->credential,

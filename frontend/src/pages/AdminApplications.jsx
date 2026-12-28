@@ -10,6 +10,7 @@ import AdminLayout from "../components/admin/AdminLayout.jsx";
 import StatusChips from "../components/admin/StatusChips.jsx";
 import ReasonForm from "../components/admin/ReasonForm.jsx";
 import ApplicationCredentialCheck from "../components/ApplicationCredentialCheck.jsx";
+import { apiEnabled } from "../services/apiClient.js";
 
 const FILTERS = [
   { key: "pending", label: "Pending" },
@@ -25,33 +26,39 @@ const BADGE = {
 
 function ApplicationCard({ app, decide, reopen, adminId }) {
   const [rejecting, setRejecting] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+  const [checked, setChecked] = useState(false);
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const localCredential = useApplicationCredential(app.id);
 
-    const credential = useApplicationCredential(app.id);
-    const [confirming, setConfirming] = useState(false);
+  const verified = apiEnabled ? checked : localCredential?.status === "verified";
+  const credentialWarning =
+    localCredential?.status === "rejected"
+      ? "This applicant's credential was rejected."
+      : "This applicant's credential hasn't been verified yet.";
 
-    const requestApprove = () => (credential?.status === "verified" ? approve() : setConfirming(true));
-    const confirmApprove = () => {
-      setConfirming(false);
-      approve();
-    };
-    const credentialWarning =
-      credential?.status === "rejected"
-        ? "This applicant's credential was rejected."
-        : "This applicant's credential hasn't been verified yet.";
-
-  const approve = () => {
+  const run = async (action) => {
+    setBusy(true);
+    setError("");
     try {
-      decide(app.id, "approved", { adminId });
-      setError("");
+      await action();
+      return true;
     } catch (err) {
       setError(err.message);
+      return false;
+    } finally {
+      setBusy(false);
     }
   };
 
-  const reject = (reason) => {
-    decide(app.id, "rejected", { reason, adminId });
-    setRejecting(false);
+  const approve = () => {
+    setConfirming(false);
+    if (!busy) run(() => decide(app.id, "approved", { adminId, credentialVerified: checked }));
+  };
+  const requestApprove = () => (verified ? approve() : setConfirming(true));
+  const reject = async (reason) => {
+    if (await run(() => decide(app.id, "rejected", { reason, adminId }))) setRejecting(false);
   };
 
   return (
@@ -95,7 +102,13 @@ function ApplicationCard({ app, decide, reopen, adminId }) {
         </div>
       </dl>
 
-      <ApplicationCredentialCheck app={app} />
+      {!apiEnabled && <ApplicationCredentialCheck app={app} />}
+      {apiEnabled && app.status === "pending" && (
+        <label className="flex min-h-[44px] items-center gap-3 text-sm text-slate-700">
+          <input type="checkbox" checked={checked} onChange={(e) => setChecked(e.target.checked)} className="h-5 w-5 accent-brand" />
+          I confirmed this certificate with the issuer
+        </label>
+      )}
 
       <div>
         <p className="mb-2 text-xs text-slate-500">Specialties</p>
@@ -113,7 +126,12 @@ function ApplicationCard({ app, decide, reopen, adminId }) {
         <br />
         <span className="text-slate-500">Sessions:</span> {app.sessionTypes.join(", ")}
         <br />
-        <span className="text-slate-500">Photo:</span> {app.photoName ?? "None uploaded"}
+        <span className="text-slate-500">Photo:</span> 
+        {app.photoUrl ? (
+          <a href={app.photoUrl} target="_blank" rel="noreferrer" className="font-medium text-brand">View</a>
+        ) : (
+          app.photoName ?? "None uploaded"
+        )}
       </p>
 
       <div>
@@ -132,7 +150,7 @@ function ApplicationCard({ app, decide, reopen, adminId }) {
 
       {app.status === "approved" && (
         <Link
-          to={`/coaches/${app.id}`}
+          to={`/coaches/${app.coachId ?? app.id}`}
           className="inline-flex min-h-[44px] items-center text-sm font-semibold text-brand"
         >
           View public profile
@@ -181,10 +199,10 @@ function ApplicationCard({ app, decide, reopen, adminId }) {
             </button>
           </div>
         )
-      ) : (
+      ) : apiEnabled && app.status === "approved" ? null : (
         <button
           type="button"
-          onClick={() => reopen(app.id)}
+          onClick={() => run(reopen)}
           className="flex h-11 w-full items-center justify-center gap-2 rounded-full border border-slate-300 font-semibold text-slate-700 active:scale-95"
         >
           <RotateCcw size={16} aria-hidden="true" />
@@ -196,9 +214,9 @@ function ApplicationCard({ app, decide, reopen, adminId }) {
 }
 
 export default function AdminApplications() {
-  const { items, counts, decide, reopen } = useApplications();
-  const { user } = useAuth();
   const [tab, setTab] = useState("pending");
+  const { items, counts, decide, reopen, loading, error } = useApplications(tab);
+  const { user } = useAuth();
 
   const byDate = (a, b) =>
     tab === "pending"
@@ -211,11 +229,19 @@ export default function AdminApplications() {
     <AdminLayout title="Coach applications" subtitle="Review each profile before it goes live.">
       <StatusChips label="Filter applications" options={FILTERS} counts={counts} value={tab} onChange={setTab} />
 
+      {error && (
+        <p role="alert" className="rounded-xl bg-rose-50 px-3 py-2 text-sm text-rose-600">
+          {error}
+        </p>
+      )}
+
       {shown.length === 0 ? (
-        <p className="rounded-2xl bg-white p-6 text-center text-sm text-slate-500">No {tab} applications.</p>
+        <p className="rounded-2xl bg-white p-6 text-center text-sm text-slate-500">
+          {loading ? "Loading..." : `No ${tab} applications.`}
+        </p>
       ) : (
         shown.map((app) => (
-          <ApplicationCard key={app.id} app={app} decide={decide} reopen={reopen} adminId={user?.id ?? null} />
+          <ApplicationCard key={app.id} app={app} decide={decide} reopen={() => reopen(app.id)} adminId={user?.id ?? null} />
         ))
       )}
     </AdminLayout>

@@ -62,7 +62,7 @@ Route::prefix('v1')->group(function () {
         ->middleware('throttle:60,1,events');
 
     Route::post('applications', [ApplicationController::class, 'store'])
-        ->middleware('throttle:3,60,applications')
+        ->middleware(app()->isLocal() ? 'throttle:60,1,applications' : 'throttle:3,60,applications')
         ->name('api.v1.applications.store');
 
     Route::post('auth/login', [AuthController::class, 'login'])->middleware('throttle:5,1,login');

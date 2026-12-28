@@ -68,17 +68,13 @@ export default function CoachCard({ coach, variant = "default", saved = false, o
           <p className={`mt-0.5 flex items-center gap-1 text-xs ${muted}`}>
             <MapPin size={12} aria-hidden="true" />
             <span>{location}</span>
-            <span aria-hidden="true">·</span>
-            <Clock size={12} aria-hidden="true" />
-            <span>Replies in 
-              {coach.replyTime && (
-                <>
-                  <span aria-hidden="true">·</span>
-                  <Clock size={12} aria-hidden="true" />
-                  <span>Replies in {coach.replyTime}</span>
-                </>
-              )}
-            </span>
+            {coach.replyTime && (
+              <>
+                <span aria-hidden="true">·</span>
+                <Clock size={12} aria-hidden="true" />
+                <span>Replies in {coach.replyTime}</span>
+              </>
+            )}
           </p>
         </div>
 
