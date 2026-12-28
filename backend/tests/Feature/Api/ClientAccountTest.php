@@ -14,27 +14,7 @@ class ClientAccountTest extends TestCase
 
     public function test_register_login_and_profile(): void
     {
-        \Illuminate\Support\Facades\Mail::fake();
-
-        $this->postJson('/api/v1/auth/register', [
-            'name' => 'Jo Client',
-            'email' => 'jo@example.com',
-            'password' => 'secret-pass-1',
-            'password_confirmation' => 'secret-pass-1',
-                ])->assertCreated()->json('token');
-
-        // Login is blocked until the email is verified.
-        $this->postJson('/api/v1/auth/login', ['email' => 'jo@example.com', 'password' => 'secret-pass-1'])
-            ->assertForbidden();
-
-        \App\Models\User::where('email', 'jo@example.com')->first()->markEmailAsVerified();
-
-        $res = $this->postJson('/api/v1/auth/login', ['email' => 'jo@example.com', 'password' => 'secret-pass-1'])
-            ->assertOk()
-            ->assertJsonPath('data.user.role', 'client');
-
-                // Catch emails instead of sending them
-        \Illuminate\Support\Facades\Mail::fake();
+        Mail::fake(); // catch emails instead of sending them
 
         // 1. Register, and keep the sign-up token
         $token = $this->postJson('/api/v1/auth/register', [
@@ -49,7 +29,7 @@ class ClientAccountTest extends TestCase
 
         // 3. Read the 6-digit code from the caught email
         $code = null;
-        \Illuminate\Support\Facades\Mail::assertSent(\App\Mail\BookingMail::class, function ($mail) use (&$code) {
+        Mail::assertSent(\App\Mail\BookingMail::class, function ($mail) use (&$code) {
             preg_match('/\d{6}/', $mail->lines[0], $m);
             $code = $m[0];
 
@@ -59,11 +39,11 @@ class ClientAccountTest extends TestCase
         // 4. Enter the code, which creates the account
         $this->postJson('/api/v1/auth/register/verify', ['token' => $token, 'code' => $code])->assertOk();
 
-        // 5. Log in. The rest of the test uses $res
+        // 5. Log in
         $res = $this->postJson('/api/v1/auth/login', ['email' => 'jo@example.com', 'password' => 'secret-pass-1'])
             ->assertOk()
             ->assertJsonPath('data.user.role', 'client');
-        
+
         // withToken() keeps the header for later requests, so check the guest case first.
         $this->getJson('/api/v1/me')->assertUnauthorized();
         $this->postJson('/api/v1/auth/login', ['email' => 'jo@example.com', 'password' => 'wrong'])->assertUnprocessable();

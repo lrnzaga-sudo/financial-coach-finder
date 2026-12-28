@@ -5,7 +5,8 @@ import { useAuth } from "../hooks/useAuth.js";
 import { safeNext } from "../lib/nav.js";
 import { validateName, validateEmail, validatePassword, PASSWORD_MIN } from "../lib/validation.js";
 import TextField from "../components/TextField.jsx";
-import { api } from "../services/apiClient.js";
+import { apiEnabled } from "../services/apiClient.js";
+import GoogleButton, { googleClientId } from "../components/GoogleButton.jsx";
 
 function GoogleIcon() {
   return (
@@ -32,7 +33,7 @@ export default function Auth({ mode }) {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const next = safeNext(params.get("next"));
-  const { user, signUp, logIn } = useAuth();
+  const { user, signUp, logIn, googleSignIn } = useAuth();
 
   const [form, setForm] = useState({ name: "", email: "", password: "", confirm: "" });
   const [notice, setNotice] = useState(
@@ -45,6 +46,8 @@ export default function Auth({ mode }) {
   const [submitting, setSubmitting] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [remember, setRemember] = useState(true);
+  const [linkCredential, setLinkCredential] = useState("");
+  const [linkPassword, setLinkPassword] = useState("");
 
   // Once the session starts (or if already signed in), continue to the destination.
   if (user) return <Navigate to={next} replace />;
@@ -94,7 +97,19 @@ export default function Auth({ mode }) {
     }
   };
 
-  // UI only for now: no backend behind these yet.
+  const handleGoogle = async (credential, password) => {
+    setFormError("");
+    setNotice("");
+    try {
+      await googleSignIn(credential, password);
+    } catch (err) {
+      if (err.linkRequired) setLinkCredential(credential);
+      else if (err.field === "credential") setLinkCredential("");
+      setFormError(err.message || "Google sign-in failed. Please try again.");
+    }
+  };
+
+  // UI only for now: no backend behind Apple yet.
   const comingSoon = (what) => () => setFormError(`${what} isn't available yet.`);
 
   const goBack = () => (window.history.length > 1 ? navigate(-1) : navigate("/"));
@@ -223,14 +238,32 @@ export default function Auth({ mode }) {
         </div>
 
         <div className="space-y-3">
-          <button
-            type="button"
-            onClick={comingSoon("Google sign-in")}
-            className="flex h-12 w-full items-center justify-center gap-3 rounded-full bg-lavender text-sm font-medium text-slate-900 transition active:scale-95"
-          >
-            <GoogleIcon />
-            Continue with Google
-          </button>
+          {apiEnabled && googleClientId ? (
+            <GoogleButton onCredential={handleGoogle} />
+          ) : (
+            <button
+              type="button"
+              onClick={comingSoon("Google sign-in")}
+              className="flex h-12 w-full items-center justify-center gap-3 rounded-full bg-lavender text-sm font-medium text-slate-900 transition active:scale-95"
+            >
+              <GoogleIcon />
+              Continue with Google
+            </button>
+          )}
+          {linkCredential && (
+            <div className="space-y-3">
+              <TextField variant="filled" id="link-password" label="Password for your existing account" type="password"
+                autoComplete="current-password" value={linkPassword} onChange={(e) => setLinkPassword(e.target.value)} />
+              <button
+                type="button"
+                disabled={!linkPassword}
+                onClick={() => handleGoogle(linkCredential, linkPassword)}
+                className="flex h-12 w-full items-center justify-center rounded-full bg-brand font-semibold text-white disabled:opacity-60"
+              >
+                Connect Google
+              </button>
+            </div>
+          )}
           <button
             type="button"
             onClick={comingSoon("Apple sign-in")}

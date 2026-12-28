@@ -19,6 +19,7 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 use App\Mail\BookingMail;
+use App\Services\GoogleTokenVerifier;
 
 class AuthController extends Controller
 {
@@ -108,6 +109,87 @@ class AuthController extends Controller
         abort_unless($user->hasVerifiedEmail(), 403, 'Verify your email before logging in.');
 
         return response()->json(['data' => $this->session($user)]);
+    }
+
+    /** Google sign-up and login in one step. */
+    public function google(Request $request, GoogleTokenVerifier $google): JsonResponse
+    {
+        $data = $request->validate([
+            'credential' => ['required', 'string', 'max:4096'],
+            'password' => ['nullable', 'string'],
+        ]);
+        $claims = $google->verify($data['credential']);
+        $email = strtolower($claims['email']);
+
+        $user = User::where('google_id', $claims['sub'])->first();
+        if (! $user) {
+            $user = User::whereRaw('lower(email) = ?', [$email])->first();
+            if ($user) {
+                $this->linkGoogle($user, $claims, $data['password'] ?? null);
+            } else {
+                $name = preg_replace('/\s+/', ' ', trim($claims['name'] ?? ''));
+                $user = new User;
+                $user->forceFill([
+                    'name' => Str::limit($name !== '' ? $name : Str::before($email, '@'), 100, ''),
+                    'email' => $email,
+                    'password' => null,
+                    'google_id' => $claims['sub'],
+                    'email_verified_at' => now(),
+                ])->save();
+            }
+        }
+        abort_if($user->is_admin, 403, 'Admin accounts must log in with a password.');
+
+        return response()->json(['data' => $this->session($user)]);
+    }
+
+    /** Connects Google to an existing account that has the same email. */
+    private function linkGoogle(User $user, array $claims, ?string $password): void
+    {
+        abort_if($user->is_admin, 403, 'Admin accounts must log in with a password.');
+        abort_if($user->google_id, 403, 'This email is linked to a different Google account.');
+
+        if (! $user->hasVerifiedEmail()) {
+            // Nobody proved they own this address before, so drop the old password and sessions.
+            $user->password = null;
+            $user->tokens()->delete();
+        } else {
+            // Google only controls the mailbox for Gmail and Workspace addresses.
+            $trusted = str_ends_with(strtolower($claims['email']), '@gmail.com') || ! empty($claims['hd']);
+            if (! $trusted && $user->password) {
+                abort_if($password === null, 409, 'Enter your password once to connect Google to this account.');
+                $allowed = RateLimiter::attempt("google-link:{$user->id}", 5, fn () => true, 600);
+                if (! $allowed || ! Hash::check($password, $user->password)) {
+                    throw ValidationException::withMessages(['password' => 'Your password is incorrect.']);
+                }
+            }
+        }
+
+        $user->forceFill([
+            'google_id' => $claims['sub'],
+            'email_verified_at' => $user->email_verified_at ?? now(),
+        ])->save();
+    }
+
+    /** Password accounts confirm with the password, Google-only accounts with a fresh Google token. */
+    private function confirmIdentity(Request $request, User $user, string $field): void
+    {
+        if ($user->password) {
+            if (! Hash::check((string) $request->input($field), $user->password)) {
+                throw ValidationException::withMessages([$field => 'Your password is incorrect.']);
+            }
+
+            return;
+        }
+
+        $request->validate(
+            ['googleCredential' => ['required', 'string', 'max:4096']],
+            ['googleCredential.required' => 'Confirm with Google first.'],
+        );
+        $claims = app(GoogleTokenVerifier::class)->verify($request->input('googleCredential'), 'googleCredential');
+        if ($claims['sub'] !== $user->google_id || ($claims['iat'] ?? 0) < time() - 300) {
+            throw ValidationException::withMessages(['googleCredential' => 'Confirm again with the Google account you signed up with.']);
+        }
     }
 
     public function verifyCode(Request $request): JsonResponse
@@ -201,11 +283,10 @@ class AuthController extends Controller
             'name' => ['sometimes', 'string', 'min:2', 'max:100'],
             'email' => ['sometimes', 'email:rfc', 'max:150', Rule::unique('users', 'email')->ignore($user->id)],
             'password' => ['sometimes', 'string', Password::min(8)],
-            'currentPassword' => ['required_with:email,password', 'string'],
         ]);
 
-        if ((isset($data['email']) || isset($data['password'])) && ! Hash::check($data['currentPassword'] ?? '', $user->password)) {
-            throw ValidationException::withMessages(['currentPassword' => 'Your current password is incorrect.']);
+        if (isset($data['email']) || isset($data['password'])) {
+            $this->confirmIdentity($request, $user, 'currentPassword');
         }
 
         if (isset($data['name'])) {
@@ -233,11 +314,7 @@ class AuthController extends Controller
     public function destroy(Request $request): JsonResponse
     {
         $user = $request->user();
-        $request->validate(['password' => ['required', 'string']]);
-
-        if (! Hash::check($request->input('password'), $user->password)) {
-            throw ValidationException::withMessages(['password' => 'Your password is incorrect.']);
-        }
+        $this->confirmIdentity($request, $user, 'password');
 
         Inquiry::where('user_id', $user->id)->delete();
         $user->tokens()->delete();
@@ -259,6 +336,7 @@ class AuthController extends Controller
             'email' => $user->email,
             'role' => $user->is_admin ? 'admin' : 'client',
             'createdAt' => $user->created_at?->toIso8601String(),
+            'hasPassword' => $user->password !== null,
             'coachId' => \App\Models\Coach::where('user_id', $user->id)->value('id'),
         ];
     }
