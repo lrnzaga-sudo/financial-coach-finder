@@ -48,4 +48,13 @@ class User extends Authenticatable implements MustVerifyEmail
             "Your code is {$code}. It expires in 10 minutes.",
         ]));
     }
+
+    protected static function booted(): void
+    {
+        static::saved(function (User $user) {
+            if ($user->wasRecentlyCreated || $user->wasChanged(['email', 'email_verified_at'])) {
+                app(\App\Services\CoachLinker::class)->forUser($user);
+            }
+        });
+    }
 }

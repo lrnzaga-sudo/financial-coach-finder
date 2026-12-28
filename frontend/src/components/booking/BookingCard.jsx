@@ -25,6 +25,8 @@ export default function BookingCard({ booking, onCancel }) {
     ? { label: "Cancelled", cls: "bg-rose-50 text-rose-600" }
     : ended
     ? { label: "Completed", cls: "bg-slate-100 text-slate-500" }
+    : started
+    ? { label: "In progress", cls: "bg-amber-50 text-amber-700" }
     : { label: "Upcoming", cls: "bg-emerald-50 text-emerald-600" };
 
   const outcome = refundOutcome({ startsAt: booking.startsAt, price, policy }, "client");

@@ -16,6 +16,7 @@ import {
   User,
   UserPlus,
   X,
+  CalendarDays,
 } from "lucide-react";
 import { useAuth } from "../hooks/useAuth.js";
 
@@ -123,6 +124,7 @@ export default function SideMenu({ open, onClose }) {
             <Group title="My account">
               <Item to="/profile" icon={User} onClick={onClose}>Profile</Item>
               <Item to="/saved" icon={Heart} onClick={onClose}>Saved coaches</Item>
+              <Item to="/bookings" icon={CalendarDays} onClick={onClose}>My bookings</Item>
               <Item to="/inquiries" icon={Inbox} onClick={onClose}>My inquiries</Item>
               <Item to="/messages" icon={MessageSquare} onClick={onClose}>Messages</Item>
               {user.coachId && <Item to="/coach" icon={Briefcase} onClick={onClose}>Coach dashboard</Item>}

@@ -83,8 +83,7 @@ function useCoachReviewsApi(coachId) {
 
     let eligibility = "ok";
     if (!user) eligibility = "signed-out";
-    else if (mine && !mine.canReview) eligibility = mine.reason === "too_soon" ? "too-soon" : "no-contact";
-    else if (!mine) eligibility = "no-contact";
+    else if (!mine?.canReview) eligibility = mine?.reason === "not_completed" ? "not-completed" : "no-booking";
 
     return {
       reviews: (list?.data ?? []).map(toReview),

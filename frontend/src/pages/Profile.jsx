@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Bookmark, ChevronRight, LogOut, MessageSquareText } from "lucide-react";
+import { Bookmark, ChevronRight, LogOut, MessageSquareText, CalendarDays } from "lucide-react";
 import { useAuth } from "../hooks/useAuth.js";
 import { useFavorites } from "../hooks/useFavorites.js";
 import { useInquiries } from "../hooks/useInquiries.js";
@@ -235,6 +235,7 @@ export default function Profile() {
           detail={savedCount ? `${savedCount} saved` : "Nothing saved yet"}
         />
         <NavRow to="/inquiries" icon={MessageSquareText} title="My inquiries" detail={inquiryDetail} />
+        <NavRow to="/bookings" icon={CalendarDays} title="My bookings" detail="Upcoming and past sessions" />
 
         <ProfileForm key={user.id} user={user} />
 

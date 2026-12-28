@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { ChevronDown, Heart, Trash2 } from "lucide-react";
-import { COACHES } from "../data/coaches.js";
+import { useCoaches } from "../hooks/useCoaches.js";
+import { apiEnabled } from "../services/apiClient.js";
 import { useFavorites } from "../hooks/useFavorites.js";
 import { useAuth } from "../hooks/useAuth.js";
 import { loginPath, signupPath } from "../lib/nav.js";
@@ -24,6 +25,7 @@ const UNDO_MS = 5000;
 export default function Saved() {
   const { items, count, remove, add, clear } = useFavorites();
   const { isAuthenticated } = useAuth();
+  const { coaches, loading, error } = useCoaches();
   const [sort, setSort] = useState("recent");
   const [confirmClear, setConfirmClear] = useState(false);
   const [undo, setUndo] = useState(null); // { coachId, savedAt, name }
@@ -33,21 +35,22 @@ export default function Saved() {
 
   // Join saved ids to coach records. A coach that no longer exists is skipped.
   const saved = useMemo(() => {
-    const byId = new Map(COACHES.map((c) => [c.id, c]));
-    const list = items.filter((i) => byId.has(i.coachId)).map((i) => byId.get(i.coachId));
+    const byId = new Map(coaches.map((c) => [String(c.id), c]));
+    const list = items.map((i) => byId.get(String(i.coachId))).filter(Boolean);
     if (sort === "rating") list.sort((a, b) => b.rating - a.rating);
     if (sort === "price-asc") list.sort((a, b) => a.hourlyRate - b.hourlyRate);
     if (sort === "name") list.sort((a, b) => a.name.localeCompare(b.name));
     return list; // "recent" is already newest first
-  }, [items, sort]);
+  }, [coaches, items, sort]);
 
   const handleRemove = (coachId) => {
-    const item = items.find((i) => i.coachId === coachId);
-    const coach = COACHES.find((c) => c.id === coachId);
-    remove(coachId);
-    if (!item || !coach) return;
+    const item = items.find((i) => String(i.coachId) === String(coachId));
+    const coach = coaches.find((c) => String(c.id) === String(coachId));
+    if (!item) return;
+    remove(item.coachId);
+    if (!coach) return;
     clearTimeout(timer.current);
-    setUndo({ coachId, savedAt: item.savedAt, name: coach.name });
+    setUndo({ coachId: item.coachId, savedAt: item.savedAt, name: coach.name });
     timer.current = setTimeout(() => setUndo(null), UNDO_MS);
   };
 
@@ -120,7 +123,11 @@ export default function Saved() {
           />
         )}
 
-        {saved.length === 0 ? (
+        {loading ? (
+          <p role="status" className="text-center text-sm text-slate-500">Loading...</p>
+        ) : error ? (
+          <p role="alert" className="text-center text-sm text-rose-600">{error}</p>
+        ) : saved.length === 0 ? (
           <EmptyState
             icon={Heart}
             title="No saved coaches yet"
@@ -155,7 +162,7 @@ export default function Saved() {
             <ul className="space-y-4">
               {saved.map((coach) => (
                 <li key={coach.id}>
-                  <CoachCard coach={coach} saved onToggleSave={handleRemove} />
+                  <CoachCard coach={coach} saved onToggleSave={handleRemove} promoted={apiEnabled ? coach.isFeatured : undefined} />
                 </li>
               ))}
             </ul>

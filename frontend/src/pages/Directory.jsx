@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { ChevronDown, SlidersHorizontal } from "lucide-react";
-import { COACHES } from "../data/coaches.js";
 import { useFavorites } from "../hooks/useFavorites.js";
 import SearchBar from "../components/SearchBar.jsx";
 import ChipRow, { Chip } from "../components/ChipRow.jsx";
@@ -16,6 +15,7 @@ import SiteFooter from "../components/SiteFooter.jsx";
 import { useCoaches } from "../hooks/useCoaches.js";
 import { useFeaturedIds } from "../hooks/useSubscription.js";
 import { pinFeatured } from "../lib/featured.js";
+import { apiEnabled } from "../services/apiClient.js";
 import {
   PRICE_MAX,
   parseFilters,
@@ -43,8 +43,11 @@ const toggleIn = (list, value) =>
 
 export default function Directory() {
   const [params, setParams] = useSearchParams();
-  const { coaches } = useCoaches();
-  const featuredIds = useFeaturedIds();
+  const { coaches, loading, error } = useCoaches();
+  const localFeaturedIds = useFeaturedIds();
+  const featuredIds = apiEnabled
+    ? new Set(coaches.filter((c) => c.isFeatured).map((c) => String(c.id)))
+    : localFeaturedIds;
 
   // URL is the source of truth for filters, so results are shareable.
   const filters = useMemo(() => parseFilters(params), [params]);
@@ -53,7 +56,6 @@ export default function Directory() {
   const [searchText, setSearchText] = useState(filters.q);
   const [sort, setSort] = useState("rating");
   const [sheetOpen, setSheetOpen] = useState(false);
-  const [loading, setLoading] = useState(true);
   const { isSaved, toggle: toggleSave } = useFavorites();
 
   // Live search, debounced 250ms before it writes to the URL.
@@ -64,12 +66,6 @@ export default function Directory() {
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchText]);
-
-  // Simulated initial load to show skeletons.
-  useEffect(() => {
-    const timer = setTimeout(() => setLoading(false), 600);
-    return () => clearTimeout(timer);
-  }, []);
 
   const results = useMemo(() => {
     const sorted = sortCoaches(filterCoaches(coaches, filters), sort);
@@ -175,6 +171,8 @@ export default function Directory() {
             <SkeletonCard />
             <SkeletonCard />
           </div>
+        ) : error ? (
+          <p role="alert" className="text-center text-sm text-rose-600">{error}</p>
         ) : results.length === 0 ? (
           <EmptyState onClear={clearAll} />
         ) : (
@@ -183,6 +181,7 @@ export default function Directory() {
               key={coach.id}
               coach={coach}
               saved={isSaved(coach.id)}
+              promoted={apiEnabled ? coach.isFeatured : undefined}
               onToggleSave={toggleSave}
             />
           ))

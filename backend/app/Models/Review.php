@@ -13,7 +13,7 @@ class Review extends Model
 
     protected $fillable = [
         'coach_id', 'user_id', 'inquiry_id', 'rating', 'body', 'status',
-        'moderation_reason', 'moderated_by', 'moderated_at',
+        'moderation_reason', 'moderated_by', 'moderated_at', 'booking_id',
     ];
 
     protected $casts = ['rating' => 'integer', 'moderated_at' => 'datetime'];
@@ -28,28 +28,26 @@ class Review extends Model
         return $this->belongsTo(User::class);
     }
 
-    /**
-     * Can this client review this coach? Verified means a sent inquiry that is old enough.
-     * Bookings can be added here as a second qualifying contact once they exist.
-     */
+    /** Only a client with a completed session (confirmed booking that has ended) may rate. */
     public static function eligibility(int $userId, int $coachId): array
     {
         $existing = static::where(['user_id' => $userId, 'coach_id' => $coachId])->first();
-        if ($existing) {
-            return ['canReview' => true, 'reason' => null, 'inquiryId' => $existing->inquiry_id, 'existing' => $existing];
+        $bookings = Booking::where(['client_id' => $userId, 'coach_id' => $coachId, 'status' => Booking::CONFIRMED]);
+
+        $done = (clone $bookings)->where('ends_at', '<=', now())->oldest('ends_at')->first();
+        if ($done) {
+            return ['canReview' => true, 'reason' => null, 'bookingId' => $done->id, 'existing' => $existing];
         }
 
-        $inquiry = Inquiry::where(['user_id' => $userId, 'coach_id' => $coachId, 'status' => 'sent'])->oldest()->first();
-        if (! $inquiry) {
-            return ['canReview' => false, 'reason' => 'no_contact', 'inquiryId' => null, 'existing' => null];
-        }
+        $next = $bookings->oldest('ends_at')->first();
 
-        $eligibleAt = $inquiry->created_at->copy()->addHours(config('reviews.min_hours_after_contact'));
-        if (now()->lt($eligibleAt)) {
-            return ['canReview' => false, 'reason' => 'too_soon', 'inquiryId' => null, 'existing' => null, 'eligibleAt' => $eligibleAt];
-        }
-
-        return ['canReview' => true, 'reason' => null, 'inquiryId' => $inquiry->id, 'existing' => null];
+        return [
+            'canReview' => false,
+            'reason' => $next ? 'not_completed' : 'no_session',
+            'bookingId' => null,
+            'existing' => $existing,
+            'eligibleAt' => $next?->ends_at,
+        ];
     }
 
     /** Recalculates the rating and count shown on the coach's cards. */

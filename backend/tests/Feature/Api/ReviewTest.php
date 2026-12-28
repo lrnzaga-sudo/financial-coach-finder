@@ -21,11 +21,13 @@ class ReviewTest extends TestCase
 
     private function contact(User $user, Coach $coach, int $daysAgo): void
     {
-        $inquiry = Inquiry::create([
-            'coach_id' => $coach->id, 'user_id' => $user->id, 'name' => $user->name,
-            'email' => $user->email, 'message' => 'Hello, I need help.', 'status' => 'sent',
+        $start = now()->subDays($daysAgo);
+        \App\Models\Booking::create([
+            'coach_id' => $coach->id, 'client_id' => $user->id,
+            'starts_at' => $start, 'ends_at' => $start->copy()->addHour(), 'duration_min' => 60,
+            'coach_timezone' => 'UTC', 'client_timezone' => 'UTC',
+            'price' => 50, 'free_cancel_hours' => 24, 'late_refund_percent' => 50,
         ]);
-        $inquiry->forceFill(['created_at' => now()->subDays($daysAgo)])->save();
     }
 
     public function test_review_needs_a_contact_that_is_old_enough(): void
@@ -37,10 +39,10 @@ class ReviewTest extends TestCase
         $this->putJson($url, ['rating' => 5])->assertUnauthorized();
 
         $this->actingAs($user, 'sanctum');
-        $this->putJson($url, ['rating' => 5])->assertForbidden()->assertJsonPath('code', 'no_contact');
+        $this->putJson($url, ['rating' => 5])->assertForbidden()->assertJsonPath('code', 'no_session');
 
         $this->contact($user, $coach, 0);
-        $this->putJson($url, ['rating' => 5])->assertForbidden()->assertJsonPath('code', 'too_soon');
+        $this->putJson($url, ['rating' => 5])->assertForbidden()->assertJsonPath('code', 'not_completed');
         $this->getJson($url)->assertJsonPath('data.canReview', false);
     }
 

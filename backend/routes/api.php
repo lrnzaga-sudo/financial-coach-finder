@@ -62,7 +62,7 @@ Route::prefix('v1')->group(function () {
         ->middleware('throttle:60,1,events');
 
     Route::post('applications', [ApplicationController::class, 'store'])
-        ->middleware('throttle:3,60,applications')
+        ->middleware(app()->isLocal() ? 'throttle:60,1,applications' : 'throttle:3,60,applications')
         ->name('api.v1.applications.store');
 
     Route::post('auth/login', [AuthController::class, 'login'])->middleware('throttle:5,1,login');
@@ -123,6 +123,8 @@ Route::prefix('v1')->group(function () {
             Route::get('credentials', [\App\Http\Controllers\Api\V1\CoachCredentialController::class, 'index']);
             Route::post('credentials', [\App\Http\Controllers\Api\V1\CoachCredentialController::class, 'store']);
             Route::delete('credentials/{id}', [\App\Http\Controllers\Api\V1\CoachCredentialController::class, 'destroy'])->whereNumber('id');
+
+            Route::get('inquiries', [\App\Http\Controllers\Api\V1\CoachInquiryController::class, 'index']);
         });
 
         Route::middleware('throttle:20,1,review-write')->prefix('coaches/{id}/review')->whereNumber('id')->group(function () {

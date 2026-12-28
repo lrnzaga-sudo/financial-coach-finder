@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { CalendarDays } from "lucide-react";
 import PageHeader from "../components/PageHeader.jsx";
 import EmptyState from "../components/EmptyState.jsx";
@@ -10,14 +10,29 @@ import ReminderSettings from "../components/booking/ReminderSettings.jsx";
 import MessagesLink from "../components/messaging/MessagesLink.jsx";
 
 const TABS = [
-  { key: "upcoming", label: "Upcoming" },
-  { key: "past", label: "Past & cancelled" },
+  { key: "current", label: "Current", empty: "No session is in progress right now." },
+  { key: "upcoming", label: "Upcoming", empty: "Book a time with a coach and it will show up here." },
+  { key: "past", label: "Past", empty: "Completed and cancelled sessions will appear here." },
 ];
 
 export default function Bookings() {
   const { upcoming, past, cancel } = useMyBookings();
   const [tab, setTab] = useState("upcoming");
-  const list = tab === "upcoming" ? upcoming : past;
+  const [now, setNow] = useState(Date.now);
+
+  // Re-check every 30 seconds so sessions move between groups while the page is open.
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 30000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const active = upcoming.filter((b) => Date.parse(b.endsAt) > now);
+  const groups = {
+    current: active.filter((b) => Date.parse(b.startsAt) <= now),
+    upcoming: active.filter((b) => Date.parse(b.startsAt) > now),
+    past: [...upcoming.filter((b) => !active.includes(b)), ...past].sort((a, b) => b.startsAt.localeCompare(a.startsAt)),
+  };
+  const list = groups[tab];
 
   return (
     <div className="min-h-dvh bg-lavender pb-10">
@@ -33,7 +48,7 @@ export default function Bookings() {
         <StatusChips
           label="Filter bookings"
           options={TABS}
-          counts={{ upcoming: upcoming.length, past: past.length }}
+          counts={{ current: groups.current.length, upcoming: groups.upcoming.length, past: groups.past.length }}
           value={tab}
           onChange={setTab}
         />
@@ -41,12 +56,8 @@ export default function Bookings() {
         {list.length === 0 ? (
           <EmptyState
             icon={CalendarDays}
-            title={tab === "upcoming" ? "No upcoming sessions" : "Nothing here yet"}
-            message={
-              tab === "upcoming"
-                ? "Book a time with a coach and it will show up here."
-                : "Completed and cancelled sessions will appear here."
-            }
+            title={`No ${tab} sessions`}
+            message={TABS.find((t) => t.key === tab).empty}
             actionLabel={tab === "upcoming" ? "Find a coach" : undefined}
             actionTo={tab === "upcoming" ? "/coaches" : undefined}
           />
