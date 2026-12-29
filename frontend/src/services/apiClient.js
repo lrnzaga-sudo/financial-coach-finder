@@ -12,13 +12,14 @@ export const isRemoteId = (id) => /^\d+$/.test(String(id));
 
 export async function api(path, { method = "GET", body, auth = true, signal } = {}) {
   const headers = { Accept: "application/json" };
-  if (body) headers["Content-Type"] = "application/json";
+  const isForm = body instanceof FormData;
+  if (body && !isForm) headers["Content-Type"] = "application/json";
   const token = auth ? getToken() : null;
   if (token) headers.Authorization = `Bearer ${token}`;
 
   let res;
   try {
-    res = await fetch(`${BASE}${path}`, { method, headers, body: body ? JSON.stringify(body) : undefined, signal });
+    res = await fetch(`${BASE}${path}`, { method, headers, body: isForm ? body : body ? JSON.stringify(body) : undefined, signal });
   } catch (err) {
     if (err.name === "AbortError") throw err;
     // Backend not running, wrong VITE_API_URL, or the browser blocked it (CORS).
