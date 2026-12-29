@@ -367,4 +367,17 @@ class AuthController extends Controller
 
         return response()->json(['data' => $this->profile($user)]);
     }
+
+        /** Password login for admins only. */
+    public function adminLogin(Request $request): JsonResponse
+    {
+        $data = $request->validate(['email' => ['required', 'email'], 'password' => ['required', 'string']]);
+        $user = User::whereRaw('lower(email) = ?', [strtolower($data['email'])])->first();
+
+        if (! $user || ! Hash::check($data['password'], $user->password) || ! $user->is_admin) {
+            throw ValidationException::withMessages(['email' => 'Incorrect admin email or password.']);
+        }
+
+        return response()->json(['data' => $this->session($user)]);
+    }
 }

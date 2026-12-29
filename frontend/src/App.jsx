@@ -31,46 +31,51 @@ import Notifications from "./pages/Notifications.jsx";
 import { ForgotPassword, ResetPassword } from "./pages/PasswordPages.jsx";
 import VerifyEmail from "./pages/VerifyEmail.jsx";
 import CoachOptions from "./pages/CoachOptions.jsx";
+import AdminLogin from "./pages/AdminLogin.jsx";
+import AdminBoundary from "./components/AdminBoundary.jsx";
 
 export default function App() {
   return (
     <div className="mx-auto min-h-dvh max-w-[430px] bg-lavender shadow-xl">
       <ReminderCenter />
-      <Routes>
-        <Route path="/" element={<Landing />} />
-        <Route path="/coaches" element={<Directory />} />
-        <Route path="/notifications" element={<RequireAuth><Notifications /></RequireAuth>} />
-        <Route path="/coaches/:id" element={<CoachProfile />} />
-        <Route path="/join" element={<JoinAsCoach />} />
-        <Route path="/about" element={<About />} />
-        <Route path="/faq" element={<Faq />} />
-        <Route path="/blog" element={<Blog />} />
-        <Route path="/legal/:slug" element={<Legal />} />
-        {/* Client account. Saved and Profile work signed out; inquiry history needs an account. */}
-        <Route path="/saved" element={<Saved />} />
-        <Route path="/profile" element={<Profile />} />
-        <Route path="/login" element={<Auth mode="login" />} />
-        <Route path="/signup" element={<Auth mode="signup" />} />
-        <Route path="/forgot-password" element={<ForgotPassword />} />
-        <Route path="/reset-password" element={<ResetPassword />} />
-        <Route path="/verify-email" element={<VerifyEmail />} />
-        <Route path="/inquiries" element={<RequireAuth><Inquiries /></RequireAuth>} />
-        <Route path="/inquiries/:id" element={<RequireAuth><InquiryDetail /></RequireAuth>} />
-        <Route path="/coaches/:id/options" element={<CoachOptions />} />
-        <Route path="/coach" element={<CoachDashboard />} />
-        <Route path="/admin" element={<RequireAdmin><AdminHome /></RequireAdmin>} />
-        <Route path="/admin/applications" element={<RequireAdmin><AdminApplications /></RequireAdmin>} />
-        <Route path="/admin/credentials" element={<RequireAdmin><AdminCredentials /></RequireAdmin>} />
-        <Route path="/admin/activity" element={<RequireAdmin><AdminActivity /></RequireAdmin>} />
-        <Route path="/admin/reports" element={<RequireAdmin><AdminReports /></RequireAdmin>} />
-        <Route path="/admin/reviews" element={<RequireAdmin><AdminReviews /></RequireAdmin>} />
-        <Route path="/admin/coaches" element={<RequireAdmin><AdminCoaches /></RequireAdmin>} />
-        <Route path="/bookings" element={<RequireAuth><Bookings /></RequireAuth>} />
-        <Route path="/admin/outbox" element={<RequireAdmin><AdminOutbox /></RequireAdmin>} />
-        <Route path="/messages" element={<RequireAuth><Messages /></RequireAuth>} />
-        <Route path="/messages/:id" element={<RequireAuth><MessageThreadPage /></RequireAuth>} />
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
+      <AdminBoundary>
+        <Routes>
+          <Route path="/" element={<Landing />} />
+          <Route path="/coaches" element={<Directory />} />
+          <Route path="/notifications" element={<RequireAuth><Notifications /></RequireAuth>} />
+          <Route path="/coaches/:id" element={<CoachProfile />} />
+          <Route path="/join" element={<JoinAsCoach />} />
+          <Route path="/about" element={<About />} />
+          <Route path="/faq" element={<Faq />} />
+          <Route path="/blog" element={<Blog />} />
+          <Route path="/legal/:slug" element={<Legal />} />
+          {/* Client account. Saved and Profile work signed out; inquiry history needs an account. */}
+          <Route path="/saved" element={<Saved />} />
+          <Route path="/profile" element={<Profile />} />
+          <Route path="/login" element={<Auth mode="login" />} />
+          <Route path="/signup" element={<Auth mode="signup" />} />
+          <Route path="/forgot-password" element={<ForgotPassword />} />
+          <Route path="/reset-password" element={<ResetPassword />} />
+          <Route path="/verify-email" element={<VerifyEmail />} />
+          <Route path="/inquiries" element={<RequireAuth><Inquiries /></RequireAuth>} />
+          <Route path="/inquiries/:id" element={<RequireAuth><InquiryDetail /></RequireAuth>} />
+          <Route path="/coaches/:id/options" element={<CoachOptions />} />
+          <Route path="/coach" element={<CoachDashboard />} />
+          <Route path="/admin/login" element={<AdminLogin />} />
+          <Route path="/admin" element={<RequireAdmin><AdminHome /></RequireAdmin>} />
+          <Route path="/admin/applications" element={<RequireAdmin><AdminApplications /></RequireAdmin>} />
+          <Route path="/admin/credentials" element={<RequireAdmin><AdminCredentials /></RequireAdmin>} />
+          <Route path="/admin/activity" element={<RequireAdmin><AdminActivity /></RequireAdmin>} />
+          <Route path="/admin/reports" element={<RequireAdmin><AdminReports /></RequireAdmin>} />
+          <Route path="/admin/reviews" element={<RequireAdmin><AdminReviews /></RequireAdmin>} />
+          <Route path="/admin/coaches" element={<RequireAdmin><AdminCoaches /></RequireAdmin>} />
+          <Route path="/bookings" element={<RequireAuth><Bookings /></RequireAuth>} />
+          <Route path="/admin/outbox" element={<RequireAdmin><AdminOutbox /></RequireAdmin>} />
+          <Route path="/messages" element={<RequireAuth><Messages /></RequireAuth>} />
+          <Route path="/messages/:id" element={<RequireAuth><MessageThreadPage /></RequireAuth>} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </AdminBoundary>
     </div>
   );
 }

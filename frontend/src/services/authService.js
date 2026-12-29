@@ -88,7 +88,7 @@ async function startApiSession({ token, user }) {
   apiUser = publicUser(user);
   write("authUser", apiUser);
   setSessionUserId(apiUser.id);
-  await Promise.allSettled([syncFavorites(apiUser.id), syncInquiries(apiUser.id), syncBookings()]);
+  if (apiUser.role !== "admin") await Promise.allSettled([syncFavorites(apiUser.id), syncInquiries(apiUser.id), syncBookings()]);
   refresh();
   return apiUser;
 }
@@ -317,6 +317,27 @@ export async function updateAvatar(file) {
     write("authUser", apiUser);
     refresh();
   } catch (err) {
+    throw apiFail(err);
+  }
+}
+
+export async function adminLogIn({ email, password }) {
+  if (!email.trim() || !password) throw new Error("Enter your email and password.");
+
+  if (!apiEnabled) {
+    const user = await logIn({ email, password });
+    if (user.role !== "admin") {
+      logOut();
+      throw new Error("Incorrect admin email or password.");
+    }
+    return user;
+  }
+
+  try {
+    const { data } = await api("/auth/admin/login", { method: "POST", auth: false, body: { email: email.trim(), password } });
+    return await startApiSession(data);
+  } catch (err) {
+    if (err.status === 429) throw new Error("Too many attempts. Please wait a minute and try again.");
     throw apiFail(err);
   }
 }

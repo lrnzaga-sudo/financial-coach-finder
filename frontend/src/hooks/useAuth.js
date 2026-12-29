@@ -9,6 +9,7 @@ export function useAuth() {
     isAdmin: user?.role === "admin",
     signUp: auth.signUp,
     logIn: auth.logIn,
+    adminLogIn: auth.adminLogIn,
     updateAvatar: auth.updateAvatar,
     googleSignIn: auth.googleSignIn,
     logOut: auth.logOut,
