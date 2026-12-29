@@ -5,7 +5,8 @@ export default function RequireAdmin({ children }) {
   const { user, logOut } = useAuth();
   const { pathname } = useLocation();
 
-  if (user?.role !== "admin") return <Navigate to="/admin/login" replace state={{ from: pathname }} />;
+  if (!user) return <Navigate to="/admin/login" replace state={{ from: pathname }} />;
+  if (user.role !== "admin") return <Navigate to="/" replace />;
 
   return (
     <>

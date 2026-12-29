@@ -12,6 +12,7 @@ export default function AdminLogin() {
   const [busy, setBusy] = useState(false);
 
   if (user?.role === "admin") return <Navigate to={from ?? "/admin"} replace />;
+  if (user) return <Navigate to="/" replace />;
 
   const update = (field) => (e) => setForm((f) => ({ ...f, [field]: e.target.value }));
 
