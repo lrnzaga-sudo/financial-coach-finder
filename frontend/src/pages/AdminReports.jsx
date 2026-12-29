@@ -5,6 +5,7 @@ import ModerationCard from "../components/admin/ModerationCard.jsx";
 import { useAdminList } from "../hooks/useAdminApi.js";
 import { dismissReport, resolveReport } from "../services/moderationApi.js";
 import { formatDateTime } from "../lib/format.js";
+import EmptyState from "../components/EmptyState.jsx";
 
 const FILTERS = [
   { key: "open", label: "Open" },
@@ -40,7 +41,7 @@ export default function AdminReports() {
     <AdminLayout title="Reports" subtitle="Reports from clients about coaches and reviews.">
       <StatusChips label="Filter reports" options={FILTERS} counts={counts} value={filter} onChange={setFilter} />
       {error && <p role="alert" className="mt-4 text-sm text-rose-600">{error}</p>}
-      {!loading && !error && items.length === 0 && <p className="mt-8 text-center text-sm text-slate-500">Nothing here.</p>}
+      {!loading && !error && items.length === 0 && <p className="mt-8 text-center text-sm text-slate-500">{!loading && !error && items.length === 0 && <EmptyState title="Nothing here" message="Try another filter." />}</p>}
       <ul className="space-y-3">
         {items.map((r) => (
           <ModerationCard key={r.id} actions={actionsFor(r)}>
