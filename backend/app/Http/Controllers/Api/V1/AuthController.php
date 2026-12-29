@@ -103,7 +103,7 @@ class AuthController extends Controller
         $data = $request->validate(['email' => ['required', 'email'], 'password' => ['required', 'string']]);
 
         $user = User::where('email', strtolower($data['email']))->orWhere('email', $data['email'])->first();
-        if (! $user || ! Hash::check($data['password'], $user->password)) {
+        if (! $user || ! Hash::check($data['password'], $user->password) || $user->is_admin) {
             throw ValidationException::withMessages(['email' => 'These credentials do not match.']);
         }
         abort_unless($user->hasVerifiedEmail(), 403, 'Verify your email before logging in.');
