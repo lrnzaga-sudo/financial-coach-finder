@@ -144,7 +144,7 @@ export default function Landing() {
           </p>
           <p className="text-sm text-slate-500">Take charge of your money today.</p>
         </div>
-
+        
         <div>
           <div className="flex items-center gap-2">
             <div className="min-w-0 flex-1">
