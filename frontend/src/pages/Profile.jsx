@@ -1,6 +1,10 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Bookmark, ChevronRight, LogOut, MessageSquareText, CalendarDays } from "lucide-react";
+import {
+  Bell, Bookmark, CalendarDays, Camera, ChevronDown, FileText, HelpCircle,
+  Image as ImageIcon, Info, KeyRound, LifeBuoy, LogOut, Mail, MessageSquare,
+  Pencil, Settings, ShieldCheck, UserRound, UserRoundPen,
+} from "lucide-react";
 import { useAuth } from "../hooks/useAuth.js";
 import { useFavorites } from "../hooks/useFavorites.js";
 import { useInquiries } from "../hooks/useInquiries.js";
@@ -14,25 +18,43 @@ import ConfirmPanel from "../components/ConfirmPanel.jsx";
 import BottomTabBar from "../components/BottomTabBar.jsx";
 import GoogleButton from "../components/GoogleButton.jsx";
 
-function NavRow({ to, icon: Icon, title, detail }) {
+const cardClass = "rounded-2xl border border-slate-200 bg-white px-4";
+const rowClass = "flex min-h-[48px] w-full items-center gap-3 text-left text-sm text-slate-700 active:opacity-60";
+
+function Section({ icon: Icon, title, children }) {
   return (
-    <Link
-      to={to}
-      className="flex min-h-[56px] items-center gap-3 rounded-2xl bg-white p-4 shadow-sm transition active:scale-[0.98]"
-    >
-      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand/10 text-brand">
-        <Icon size={20} aria-hidden="true" />
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="block font-semibold text-slate-900">{title}</span>
-        <span className="block text-sm text-slate-500">{detail}</span>
-      </span>
-      <ChevronRight size={18} aria-hidden="true" className="shrink-0 text-slate-400" />
+    <section className={`${cardClass} pb-2`}>
+      <h2 className="flex items-center gap-2.5 border-b border-slate-100 py-4 font-semibold text-slate-900">
+        <Icon size={19} aria-hidden="true" />
+        {title}
+      </h2>
+      <div className="pt-1">{children}</div>
+    </section>
+  );
+}
+
+function Row({ to, label, detail, icon: Icon }) {
+  return (
+    <Link to={to} className={rowClass}>
+      <Icon size={18} aria-hidden="true" className="shrink-0 text-slate-500" />
+      <span className="min-w-0 flex-1">{label}</span>
+      {detail && <span className="text-xs text-slate-400">{detail}</span>}
     </Link>
   );
 }
 
-/** Edit name and email. Remounted (key) when the signed-in user changes. */
+function SupportSection() {
+  return (
+    <Section icon={LifeBuoy} title="Support">
+      <Row to="/faq" label="Help and FAQs" icon={HelpCircle} />
+      <Row to="/about" label="About us" icon={Info} />
+      <Row to="/legal/privacy" label="Privacy policy" icon={ShieldCheck} />
+      <Row to="/legal/terms" label="Terms of service" icon={FileText} />
+    </Section>
+  );
+}
+
+/** Edit name and email. */
 function ProfileForm({ user }) {
   const { updateProfile } = useAuth();
   const [form, setForm] = useState({ name: user.name, email: user.email, currentPassword: "", googleCredential: "" });
@@ -71,18 +93,11 @@ function ProfileForm({ user }) {
   };
 
   const unchanged = form.name.trim() === user.name && form.email.trim().toLowerCase() === user.email;
+  const emailChanged = form.email.trim().toLowerCase() !== user.email.toLowerCase();
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="space-y-4 rounded-2xl bg-white p-5 shadow-sm">
-      <h2 className="font-semibold text-slate-900">Account details</h2>
-      <TextField
-        id="profile-name"
-        label="Your name"
-        autoComplete="name"
-        value={form.name}
-        onChange={update("name")}
-        error={errors.name}
-      />
+    <form onSubmit={handleSubmit} noValidate className="space-y-4 pb-4 pt-2">
+      <TextField id="profile-name" label="Your name" autoComplete="name" value={form.name} onChange={update("name")} error={errors.name} />
       <TextField
         id="profile-email"
         label="Email"
@@ -94,7 +109,7 @@ function ProfileForm({ user }) {
         error={errors.email}
         help="Coach replies are sent to the email you use on each inquiry."
       />
-      {apiEnabled && user.hasPassword && form.email.trim().toLowerCase() !== user.email.toLowerCase() && (
+      {apiEnabled && user.hasPassword && emailChanged && (
         <TextField
           id="profile-current-password"
           label="Current password"
@@ -106,8 +121,7 @@ function ProfileForm({ user }) {
           help="Needed to change your email."
         />
       )}
-
-      {apiEnabled && !user.hasPassword && form.email.trim().toLowerCase() !== user.email.toLowerCase() && (
+      {apiEnabled && !user.hasPassword && emailChanged && (
         <div className="space-y-2">
           <p className="text-sm text-slate-500">
             {form.googleCredential ? "Confirmed. You can save now." : "Confirm with Google to change your email."}
@@ -116,26 +130,130 @@ function ProfileForm({ user }) {
           {errors.googleCredential && <p role="alert" className="text-sm text-rose-600">{errors.googleCredential}</p>}
         </div>
       )}
-
-      {formError && (
-        <p role="alert" className="rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-600">
-          {formError}
-        </p>
-      )}
-      {saved && (
-        <p role="status" className="rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-700">
-          Profile updated.
-        </p>
-      )}
-
+      {formError && <p role="alert" className="rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-600">{formError}</p>}
+      {saved && <p role="status" className="rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-700">Profile updated.</p>}
       <button
         type="submit"
         disabled={saving || unchanged}
-        className="flex h-12 w-full items-center justify-center rounded-full bg-brand font-semibold text-white shadow-lg shadow-brand/30 transition active:scale-95 disabled:opacity-60"
+        className="flex h-12 w-full items-center justify-center rounded-full bg-brand font-semibold text-white active:scale-95 disabled:opacity-60"
       >
         {saving ? "Saving..." : "Save changes"}
       </button>
     </form>
+  );
+}
+
+/** Shrinks a photo to at most 1024px and saves it as JPEG. */
+async function resizePhoto(file) {
+  const image = await createImageBitmap(file, { imageOrientation: "from-image" });
+  const scale = Math.min(1, 1024 / Math.max(image.width, image.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(image.width * scale);
+  canvas.height = Math.round(image.height * scale);
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = "#fff"; // transparent areas would otherwise turn black
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+  const blob = await new Promise((resolve, reject) =>
+    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error())), "image/jpeg", 0.85)
+  );
+  return new File([blob], "avatar.jpg", { type: "image/jpeg" });
+}
+
+const optionClass = "flex min-h-[52px] w-full items-center gap-3 rounded-xl px-3 text-left font-medium text-slate-800 active:bg-slate-100";
+
+function AvatarPicker({ user }) {
+  const { updateAvatar } = useAuth();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const dialog = useRef(null);
+  const camera = useRef(null);
+  const library = useRef(null);
+
+  const save = async (file) => {
+    setError("");
+    setBusy(true);
+    try {
+      let photo = null;
+      if (file) {
+        photo = await resizePhoto(file).catch(() => {
+          throw new Error("We couldn't read that image. Try a JPG or PNG.");
+        });
+      }
+      await updateAvatar(photo);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const pick = (input) => {
+    dialog.current.close();
+    input.current.click();
+  };
+
+  const onFile = (e) => {
+    const file = e.target.files[0];
+    e.target.value = "";
+    if (file) save(file);
+  };
+
+  const picture = user.avatarUrl ? (
+    <img src={user.avatarUrl} alt="" className="h-16 w-16 rounded-full object-cover" />
+  ) : (
+    <span className="flex h-16 w-16 items-center justify-center rounded-full bg-brand text-lg font-semibold text-white">
+      {initials(user.name)}
+    </span>
+  );
+
+  if (!apiEnabled) return <div className="shrink-0">{picture}</div>;
+
+  return (
+    <div className="flex shrink-0 flex-col items-center gap-1">
+      <button
+        type="button"
+        onClick={() => dialog.current.showModal()}
+        disabled={busy}
+        aria-label="Change profile picture"
+        aria-haspopup="dialog"
+        className="relative rounded-full disabled:opacity-50"
+      >
+        {picture}
+        <span className="absolute -bottom-0.5 -right-0.5 flex h-6 w-6 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700">
+          <Pencil size={12} aria-hidden="true" />
+        </span>
+      </button>
+      {error && <p role="alert" className="max-w-[8rem] text-center text-xs text-rose-600">{error}</p>}
+
+      <input ref={camera} type="file" accept="image/*" capture="user" onChange={onFile} className="hidden" />
+      <input ref={library} type="file" accept="image/jpeg,image/png,image/webp" onChange={onFile} className="hidden" />
+
+      <dialog
+        ref={dialog}
+        aria-label="Profile picture"
+        onClick={(e) => e.target === e.currentTarget && dialog.current.close()}
+        className="mx-auto mb-0 mt-auto w-full max-w-md rounded-t-3xl bg-white p-0 backdrop:bg-slate-900/50"
+      >
+        <div className="space-y-1 p-4 pb-[calc(env(safe-area-inset-bottom)+16px)]">
+          <h2 className="px-3 pb-2 font-semibold text-slate-900">Profile picture</h2>
+          <button type="button" onClick={() => pick(camera)} className={optionClass}>
+            <Camera size={20} aria-hidden="true" /> Take Photo
+          </button>
+          <button type="button" onClick={() => pick(library)} className={optionClass}>
+            <ImageIcon size={20} aria-hidden="true" /> Choose from Library
+          </button>
+          {user.avatarUrl && (
+            <button type="button" onClick={() => { dialog.current.close(); save(null); }} className={`${optionClass} !text-rose-600`}>
+              Remove photo
+            </button>
+          )}
+          <button type="button" onClick={() => dialog.current.close()} className="h-12 w-full rounded-full border border-slate-300 font-semibold text-slate-700">
+            Cancel
+          </button>
+        </div>
+      </dialog>
+    </div>
   );
 }
 
@@ -144,6 +262,7 @@ export default function Profile() {
   const { user, isAuthenticated, logOut, deleteAccount } = useAuth();
   const { count: savedCount } = useFavorites();
   const { items: inquiries } = useInquiries();
+  const [editing, setEditing] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [deletePassword, setDeletePassword] = useState("");
@@ -172,84 +291,73 @@ export default function Profile() {
       <div className="min-h-dvh pb-32">
         <PageHeader title="Profile" showBack={false} showMenu />
         <main className="space-y-4 px-5 pt-2">
-          <section className="rounded-3xl bg-white p-6 text-center shadow-sm">
+          <section className={`${cardClass} py-6 text-center`}>
             <h2 className="text-xl font-semibold text-slate-900">Your account</h2>
-            <p className="mt-2 text-sm text-slate-500">
-              Create an account to keep your saved coaches and track every message you send.
-            </p>
-            <Link
-              to={signupPath("/profile")}
-              className="mt-5 flex h-12 w-full items-center justify-center rounded-full bg-brand font-semibold text-white shadow-lg shadow-brand/30 active:scale-95"
-            >
+            <p className="mt-2 text-sm text-slate-500">Create an account to keep your saved coaches and track every message you send.</p>
+            <Link to={signupPath("/profile")} className="mt-5 flex h-12 w-full items-center justify-center rounded-full bg-brand font-semibold text-white active:scale-95">
               Create account
             </Link>
-            <Link
-              to={loginPath("/profile")}
-              className="mt-3 flex h-12 w-full items-center justify-center rounded-full border border-brand font-semibold text-brand active:scale-95"
-            >
+            <Link to={loginPath("/profile")} className="mt-3 flex h-12 w-full items-center justify-center rounded-full border border-brand font-semibold text-brand active:scale-95">
               Log in
             </Link>
           </section>
-          <NavRow
-            to="/saved"
-            icon={Bookmark}
-            title="Saved coaches"
-            detail={savedCount ? `${savedCount} saved on this device` : "Nothing saved yet"}
-          />
+          <div className={`${cardClass} py-1`}>
+            <Row to="/saved" label="Saved coaches" icon={Bookmark} detail={savedCount ? `${savedCount} on this device` : null} />
+          </div>
+          <SupportSection />
         </main>
         <BottomTabBar />
       </div>
     );
   }
 
-  const replied = inquiries.filter((i) => i.status === "replied").length;
-  const inquiryDetail = inquiries.length
-    ? `${inquiries.length} sent${replied ? `, ${replied} replied` : ""}`
-    : "No messages yet";
-
   return (
     <div className="min-h-dvh pb-32">
       <PageHeader title="Profile" showBack={false} showMenu />
 
       <main className="space-y-4 px-5 pt-2">
-        <section className="flex items-center gap-4 rounded-2xl bg-white p-4 shadow-sm">
-          <span
-            aria-hidden="true"
-            className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-brand text-lg font-semibold text-white"
-          >
-            {initials(user.name)}
-          </span>
+        <div className="flex items-center gap-4 px-2 py-2">
+          <AvatarPicker user={user} />
           <div className="min-w-0">
             <h2 className="truncate font-semibold text-slate-900">{user.name}</h2>
             <p className="truncate text-sm text-slate-500">{user.email}</p>
-            {user.createdAt && (
-              <p className="text-xs text-slate-400">Member since {formatMonthYear(user.createdAt)}</p>
-            )}
+            {user.createdAt && <p className="text-xs text-slate-400">Member since {formatMonthYear(user.createdAt)}</p>}
           </div>
-        </section>
+        </div>
 
-        <NavRow
-          to="/saved"
-          icon={Bookmark}
-          title="Saved coaches"
-          detail={savedCount ? `${savedCount} saved` : "Nothing saved yet"}
-        />
-        <NavRow to="/inquiries" icon={MessageSquareText} title="My inquiries" detail={inquiryDetail} />
-        <NavRow to="/bookings" icon={CalendarDays} title="My bookings" detail="Upcoming and past sessions" />
+        <Section icon={UserRound} title="Account">
+          <button type="button" onClick={() => setEditing((v) => !v)} aria-expanded={editing} className={rowClass}>
+            <UserRoundPen size={18} aria-hidden="true" className="shrink-0 text-slate-500" />
+            <span className="flex-1">Edit profile</span>
+            {editing && <ChevronDown size={18} aria-hidden="true" />}
+          </button>
+          {editing && <ProfileForm key={user.id} user={user} />}
+          {apiEnabled && <Row to="/forgot-password" label={user.hasPassword ? "Change password" : "Set a password"} icon={KeyRound} />}
+          <Row to="/bookings" label="My bookings" icon={CalendarDays} />
+          <Row to="/messages" label="Messages" icon={MessageSquare} />
+          <Row to="/inquiries" label="My inquiries" detail={inquiries.length ? `${inquiries.length} sent` : null} icon={Mail} />
+          <Row to="/saved" label="Saved coaches" detail={savedCount ? `${savedCount} saved` : null} icon={Bookmark} />
+        </Section>
 
-        <ProfileForm key={user.id} user={user} />
+        <Section icon={Settings} title="Settings">
+          <Row to="/notifications" label="Notifications" icon={Bell} />
+        </Section>
 
-        <button
-          type="button"
-          onClick={() => {
-            logOut();
-            navigate("/", { replace: true });
-          }}
-          className="flex h-12 w-full items-center justify-center gap-2 rounded-full border border-slate-300 bg-white font-semibold text-slate-700 active:scale-95"
-        >
-          <LogOut size={18} aria-hidden="true" />
-          Log out
-        </button>
+        <SupportSection />
+
+        <div className={cardClass}>
+          <button
+            type="button"
+            onClick={() => {
+              logOut();
+              navigate("/", { replace: true });
+            }}
+            className="flex min-h-[56px] w-full items-center gap-2.5 font-semibold text-rose-600 active:opacity-60"
+          >
+            <LogOut size={19} aria-hidden="true" />
+            Log out
+          </button>
+        </div>
 
         {confirmDelete ? (
           <>
@@ -274,20 +382,16 @@ export default function Profile() {
               />
             )}
             <ConfirmPanel
-            title="Delete your account?"
-            message="Your saved coaches and inquiry history are permanently removed from this account."
-            confirmLabel="Delete account"
-            busy={deleting}
-            onConfirm={handleDelete}
-            onCancel={() => setConfirmDelete(false)}
-          />
+              title="Delete your account?"
+              message="Your saved coaches and inquiry history are permanently removed from this account."
+              confirmLabel="Delete account"
+              busy={deleting}
+              onConfirm={handleDelete}
+              onCancel={() => setConfirmDelete(false)}
+            />
           </>
         ) : (
-          <button
-            type="button"
-            onClick={() => setConfirmDelete(true)}
-            className="flex h-12 w-full items-center justify-center rounded-full text-sm font-semibold text-rose-500 active:scale-95"
-          >
+          <button type="button" onClick={() => setConfirmDelete(true)} className="min-h-[48px] w-full text-sm font-semibold text-rose-500">
             Delete account
           </button>
         )}

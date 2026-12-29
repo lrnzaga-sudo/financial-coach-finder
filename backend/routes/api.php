@@ -145,6 +145,9 @@ Route::prefix('v1')->group(function () {
 
             Route::get('inquiries', [MyInquiryController::class, 'index']);
             Route::delete('inquiries/{id}', [MyInquiryController::class, 'destroy'])->whereNumber('id');
+
+            Route::post('avatar', [AuthController::class, 'updateAvatar']);
+            Route::delete('avatar', [AuthController::class, 'removeAvatar']);
         });
     });
 

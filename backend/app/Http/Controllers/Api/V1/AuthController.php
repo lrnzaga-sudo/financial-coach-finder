@@ -315,6 +315,9 @@ class AuthController extends Controller
     {
         $user = $request->user();
         $this->confirmIdentity($request, $user, 'password');
+        if ($user->avatar_path) {
+            \Illuminate\Support\Facades\Storage::disk('public')->delete($user->avatar_path);
+        }
 
         Inquiry::where('user_id', $user->id)->delete();
         $user->tokens()->delete();
@@ -338,6 +341,30 @@ class AuthController extends Controller
             'createdAt' => $user->created_at?->toIso8601String(),
             'hasPassword' => $user->password !== null,
             'coachId' => \App\Models\Coach::where('user_id', $user->id)->value('id'),
+            'avatarUrl' => $user->avatar_path ? \Illuminate\Support\Facades\Storage::disk('public')->url($user->avatar_path) : null,
         ];
+    }
+
+        public function updateAvatar(Request $request): JsonResponse
+    {
+        $request->validate(['avatar' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048']]);
+
+        return $this->replaceAvatar($request->user(), $request->file('avatar')->store('avatars', 'public'));
+    }
+
+    public function removeAvatar(Request $request): JsonResponse
+    {
+        return $this->replaceAvatar($request->user(), null);
+    }
+
+    private function replaceAvatar(User $user, ?string $path): JsonResponse
+    {
+        $old = $user->avatar_path;
+        $user->forceFill(['avatar_path' => $path])->save();
+        if ($old) {
+            \Illuminate\Support\Facades\Storage::disk('public')->delete($old);
+        }
+
+        return response()->json(['data' => $this->profile($user)]);
     }
 }

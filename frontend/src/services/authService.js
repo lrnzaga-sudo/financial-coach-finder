@@ -23,7 +23,7 @@ if (getSessionUserId() && !sessionIsValid) {
 }
 
 const listeners = new Set();
-const publicUser = ({ id, name, email, role = "user", createdAt, coachId = null, hasPassword = true }) => ({ id, name, email, role: role === "admin" ? "admin" : "user", createdAt, coachId, hasPassword });
+const publicUser = ({ id, name, email, role = "user", createdAt, coachId = null, hasPassword = true, avatarUrl = null }) => ({ id, name, email, role: role === "admin" ? "admin" : "user", createdAt, coachId, hasPassword, avatarUrl });
 
 function build() {
   const user = apiEnabled ? apiUser : users.find((u) => u.id === getSessionUserId());
@@ -302,6 +302,23 @@ async function seedDevAdmin() {
       createdAt: new Date().toISOString(),
     },
   ]);
+}
+
+/** Uploads a new picture, or removes it when file is null. */
+export async function updateAvatar(file) {
+  let body;
+  if (file) {
+    body = new FormData();
+    body.append("avatar", file);
+  }
+  try {
+    const { data } = await api("/me/avatar", { method: file ? "POST" : "DELETE", body });
+    apiUser = publicUser(data);
+    write("authUser", apiUser);
+    refresh();
+  } catch (err) {
+    throw apiFail(err);
+  }
 }
 
 seedDevAdmin();
