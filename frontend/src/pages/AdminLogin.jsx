@@ -30,8 +30,8 @@ export default function AdminLogin() {
   };
 
   return (
-    <main className="flex min-h-dvh flex-col justify-center bg-slate-900 px-5 py-10">
-      <form onSubmit={submit} noValidate className="space-y-4 rounded-3xl bg-white p-6">
+    <main className="flex min-h-dvh flex-col justify-center bg-lavender px-5 py-10">
+      <form onSubmit={submit} noValidate className="space-y-4 rounded-3xl bg-white p-6 shadow-sm">
         <div className="text-center">
           <ShieldCheck size={36} aria-hidden="true" className="mx-auto text-brand" />
           <h1 className="mt-2 text-xl font-bold text-slate-900">Admin sign in</h1>
@@ -44,7 +44,7 @@ export default function AdminLogin() {
           {busy ? "Signing in..." : "Sign in"}
         </button>
       </form>
-      <Link to="/" className="mt-4 flex min-h-[44px] items-center justify-center text-sm text-slate-300">Back to CoachFinder</Link>
+      <Link to="/" className="mt-4 flex min-h-[44px] items-center justify-center text-sm text-brand">Back to CoachFinder</Link>
     </main>
   );
 }

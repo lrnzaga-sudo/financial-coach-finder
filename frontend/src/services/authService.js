@@ -81,6 +81,12 @@ function startSession(user) {
   setSessionUserId(user.id);
 }
 
+/** Saved coaches, inquiries and bookings belong to the user side, so admins skip them. */
+function syncUserData(user) {
+  if (user.role === "admin") return Promise.resolve();
+  return Promise.allSettled([syncFavorites(user.id), syncInquiries(user.id), syncBookings()]);
+}
+
 /* ---- API mode ---- */
 
 async function startApiSession({ token, user }) {
@@ -88,7 +94,7 @@ async function startApiSession({ token, user }) {
   apiUser = publicUser(user);
   write("authUser", apiUser);
   setSessionUserId(apiUser.id);
-  if (apiUser.role !== "admin") await Promise.allSettled([syncFavorites(apiUser.id), syncInquiries(apiUser.id), syncBookings()]);
+  await syncUserData(apiUser);
   refresh();
   return apiUser;
 }
@@ -121,7 +127,7 @@ async function bootstrapApiSession() {
     apiUser = publicUser(data);
     write("authUser", apiUser);
     refresh();
-    await Promise.allSettled([syncFavorites(apiUser.id), syncInquiries(apiUser.id), syncBookings()]);
+    await syncUserData(apiUser);
   } catch (err) {
     if (err.status === 401) clearApiSession();
   }

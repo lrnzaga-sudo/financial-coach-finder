@@ -2,8 +2,8 @@ import { useState } from "react";
 
 const TONES = {
   primary: "bg-brand text-white",
-  danger: "border border-rose-300 text-rose-600",
-  default: "border border-slate-300 text-slate-700",
+  danger: "bg-rose-50 text-rose-600",
+  default: "bg-lavender text-slate-900",
 };
 
 /** A list card with admin actions. An action with `needsReason` first asks for a short reason. */

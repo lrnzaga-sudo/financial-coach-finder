@@ -6,6 +6,8 @@ import { Stars } from "../components/StarRating.jsx";
 import { useAdminList } from "../hooks/useAdminApi.js";
 import { hideReview, restoreReview } from "../services/moderationApi.js";
 import { formatDateTime } from "../lib/format.js";
+import EmptyState from "../components/EmptyState.jsx";
+import StatusBadge from "../components/admin/StatusBadge.jsx";
 
 const FILTERS = [
   { key: "published", label: "Published" },
@@ -26,7 +28,7 @@ export default function AdminReviews() {
     <AdminLayout title="Reviews" subtitle="Hide reviews that break the rules. Hidden reviews don't count toward ratings.">
       <StatusChips label="Filter reviews" options={FILTERS} counts={counts} value={filter} onChange={setFilter} />
       {error && <p role="alert" className="mt-4 text-sm text-rose-600">{error}</p>}
-      {!loading && !error && items.length === 0 && <p className="mt-8 text-center text-sm text-slate-500">Nothing here.</p>}
+      {!loading && !error && items.length === 0 && <EmptyState title="Nothing here" message="Try another filter." />}
       <ul className="space-y-3">
         {items.map((r) => (
           <ModerationCard
@@ -39,7 +41,7 @@ export default function AdminReviews() {
           >
             <div className="flex items-center justify-between gap-2">
               <span className="truncate font-semibold text-slate-900">{r.coach.name}</span>
-              <span className="shrink-0 text-xs font-semibold capitalize text-slate-500">{r.status}</span>
+              <StatusBadge status={r.status} />
             </div>
             <Stars value={r.rating} size={14} />
             <p className="mt-2 whitespace-pre-line text-sm text-slate-700">{r.body || "No text"}</p>
