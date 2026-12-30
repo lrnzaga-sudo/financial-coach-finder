@@ -33,6 +33,7 @@ import VerifyEmail from "./pages/VerifyEmail.jsx";
 import CoachOptions from "./pages/CoachOptions.jsx";
 import AdminLogin from "./pages/AdminLogin.jsx";
 import AdminBoundary from "./components/AdminBoundary.jsx";
+import Search from "./pages/Search.jsx";
 
 export default function App() {
   return (
@@ -42,6 +43,7 @@ export default function App() {
         <Routes>
           <Route path="/" element={<Landing />} />
           <Route path="/coaches" element={<Directory />} />
+          <Route path="/search" element={<Search />} />
           <Route path="/notifications" element={<RequireAuth><Notifications /></RequireAuth>} />
           <Route path="/coaches/:id" element={<CoachProfile />} />
           <Route path="/join" element={<JoinAsCoach />} />

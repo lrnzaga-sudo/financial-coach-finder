@@ -1,13 +1,13 @@
 import { useCallback, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
-  Menu, CalendarClock, ArrowRight, ChevronRight, SlidersHorizontal,
+  Menu, Search, ShieldCheck, Receipt, MessageCircle, CalendarClock, ArrowRight, ChevronRight, SlidersHorizontal,
   Star, Bookmark, User, PiggyBank, CreditCard, TrendingUp, Home, Briefcase, Wallet, Compass,
 } from "lucide-react";
 import SearchBar from "../components/SearchBar.jsx";
 import BottomTabBar from "../components/BottomTabBar.jsx";
-import SideMenu from "../components/SideMenu.jsx";
-import NotificationsLink from "../components/NotificationsLink.jsx";
+import CoachBanner from "../components/CoachBanner.jsx";
+import SiteFooter from "../components/SiteFooter.jsx";
 import { VerifiedCredentials } from "../components/CredentialBadge.jsx";
 import FeaturedBadge from "../components/growth/FeaturedBadge.jsx";
 import { useAuth } from "../hooks/useAuth.js";
@@ -18,6 +18,9 @@ import { useImpression } from "../hooks/useTracking.js";
 import { useLanding } from "../hooks/useLanding.js";
 import { pinFeatured } from "../lib/featured.js";
 import { initials } from "../lib/format.js";
+import TopBar from "../components/TopBar.jsx";
+
+const ICONS = { ShieldCheck, Receipt, MessageCircle, CalendarClock };
 
 // Picks a tile icon from the topic's name.
 const TOPIC_ICONS = [
@@ -93,11 +96,9 @@ export default function Landing() {
   const navigate = useNavigate();
   const { user } = useAuth();
   const [query, setQuery] = useState("");
-  const [menuOpen, setMenuOpen] = useState(false);
-  const closeMenu = useCallback(() => setMenuOpen(false), []);
   const { isSaved, toggle: toggleSave } = useFavorites();
   const { landing } = useLanding();
-  const { hero, topics, disclaimer } = landing;
+  const { hero, valueProps, stats, steps, topics, closingCta, disclaimer } = landing;
 
   // The API chooses the featured coaches. Until it answers (or if it is down), use the local list.
   const { coaches } = useCoaches();
@@ -109,33 +110,11 @@ export default function Landing() {
   const submitSearch = (value) => navigate(value ? `/coaches?q=${encodeURIComponent(value)}` : "/coaches");
 
   return (
-    <div className="min-h-dvh pb-32">
-      <header className="sticky top-0 z-20 bg-lavender/95 px-5 pb-2 pt-[calc(env(safe-area-inset-top)+12px)] backdrop-blur">
-        <div className="flex items-center justify-between gap-2">
-          <Link to="/" className="text-lg font-bold text-brand">CoachFinder</Link>
-          <div className="flex items-center gap-2">
-            <Link to="/join" className="inline-flex h-11 items-center rounded-full border border-brand-deep/30 px-4 text-sm font-semibold text-brand-deep active:scale-95">
-              For Coaches
-            </Link>
-            <NotificationsLink />
-            <button
-              type="button"
-              aria-label="Open menu"
-              aria-haspopup="dialog"
-              aria-expanded={menuOpen}
-              aria-controls="side-menu"
-              onClick={() => setMenuOpen(true)}
-              className="flex h-11 w-11 items-center justify-center rounded-full bg-white shadow-sm active:scale-95"
-            >
-              <Menu size={20} aria-hidden="true" />
-            </button>
-          </div>
-        </div>
-
-        
-      </header>
-
-      <SideMenu open={menuOpen} onClose={closeMenu} />
+    <div
+      className="min-h-dvh"
+      style={{ fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif' }}
+    >
+      <TopBar />
 
       <main className="space-y-5 px-5 pt-4">
         <div>
@@ -195,11 +174,68 @@ export default function Landing() {
                 <TopCoach key={coach.id} coach={coach} promoted={isPromoted(coach)} saved={isSaved(coach.id)} onToggleSave={toggleSave} />
               ))}
             </ul>
+            {featured.some(isPromoted) && <p className="mt-3 text-xs text-slate-500">Coaches with the Featured label pay for placement.</p>}
           </section>
         )}
 
-        <p className="text-center text-xs text-slate-500">{disclaimer}</p>
+        {stats?.coaches > 0 && (
+          <dl aria-label="CoachFinder at a glance" className="grid grid-cols-3 gap-2 rounded-3xl bg-white p-4 text-center shadow-sm">
+            {[["Coaches", stats.coaches], ["Rates from", `$${stats.startingRate}/hr`], ["Specialties", stats.specialties]].map(([label, value]) => (
+              <div key={label}>
+                <dt className="text-xs text-slate-500">{label}</dt>
+                <dd className="text-lg font-bold text-brand">{value}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
+
+        <section aria-labelledby="why-title">
+          <SectionTitle id="why-title" title="Why CoachFinder" />
+          <ul className="grid grid-cols-2 gap-3">
+            {valueProps.map(({ key, icon, title, text }) => {
+              const Icon = ICONS[icon] ?? ShieldCheck;
+              return (
+                <li key={key} className="rounded-2xl bg-white p-4 shadow-sm">
+                  <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand/10 text-brand">
+                    <Icon size={21} aria-hidden="true" />
+                  </span>
+                  <h3 className="mt-3 text-sm font-semibold text-slate-900">{title}</h3>
+                  <p className="mt-1 text-xs text-slate-500">{text}</p>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+
+        <section aria-labelledby="how-title">
+          <SectionTitle id="how-title" title="How it works" />
+          <ol className="divide-y divide-slate-100 rounded-3xl bg-white px-4 shadow-sm">
+            {steps.map((step, i) => (
+              <li key={step.title} className="flex items-start gap-3 py-4">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand/10 text-sm font-semibold text-brand">{i + 1}</span>
+                <div>
+                  <h3 className="font-semibold text-slate-900">{step.title}</h3>
+                  <p className="text-sm text-slate-500">{step.text}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        <CoachBanner />
+
+        <section aria-labelledby="cta-title">
+          <div className="rounded-3xl bg-brand-deep p-6 text-white">
+            <h2 id="cta-title" className="text-xl font-semibold leading-snug">{closingCta.title}</h2>
+            <Link to={closingCta.href} className="mt-4 flex min-h-[52px] w-full items-center justify-center gap-2 rounded-full bg-white font-semibold text-brand active:scale-95">
+              {closingCta.label} <ArrowRight size={18} aria-hidden="true" />
+            </Link>
+          </div>
+          <p className="mt-4 text-center text-xs text-slate-500">{disclaimer}</p>
+        </section>
       </main>
+
+      <SiteFooter />
       <BottomTabBar />
     </div>
   );
